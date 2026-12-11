@@ -604,6 +604,9 @@ function Build-VTFidelityIndex {
     #   NSRL/<OS>/          = per-OS subfolders (Debian-13, Ubuntu-24.04,
     #                         Windows-11, etc.), GOODWARE
     #   OT/<vendor>/        = per-OT-vendor subfolders, GOODWARE
+    #   endpoints/<host>/   = per-endpoint gold-image baselines (e.g.
+    #                         RHEL-8.10-TAK), GOODWARE - live IT/server images
+    #                         kept out of the OT corpus (separate population)
     #   localBaseline/<bucket>/ = drivers/, SignedVerified/, unsignedWin/,
     #                             unsignedLinux/, unverified/ subfolders,
     #                             GOODWARE - the legacy sub-bucket names
@@ -621,11 +624,11 @@ function Build-VTFidelityIndex {
     # Item 1 (staged) -- see -AptMasterIntelRole in the param block.
     if ($AptMasterIntelRole -eq 'Malicious') {
         $malCats  = @("malicious","apt-master-intel")
-        $goodCats = @("NSRL","OT","localBaseline")
+        $goodCats = @("NSRL","OT","localBaseline","endpoints")
         Write-Host "  [corpus] apt-master-intel => MALICIOUS side (-AptMasterIntelRole Malicious)" -ForegroundColor Yellow
     } else {
         $malCats  = @("malicious")
-        $goodCats = @("NSRL","OT","localBaseline","apt-master-intel")
+        $goodCats = @("NSRL","OT","localBaseline","apt-master-intel","endpoints")
     }
     $allCats  = $malCats + $goodCats
 

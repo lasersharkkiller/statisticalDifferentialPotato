@@ -1,0 +1,801 @@
+{
+  "data": {
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encrypt data using RC4 KSA",
+        "description": "data-manipulation/encryption/rc4",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "tight loop",
+          "mnemonic: idiv"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encrypt data using RC4 KSA\n    namespace: data-manipulation/encryption/rc4\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires characteristic, mnemonic, Not features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Cryptography::Encrypt Data::RC4 [C0027.009]\n      - Cryptography::Encryption Key::RC4 KSA [C0028.002]\n    examples:\n      - 34404A3FB9804977C6AB86CB991FB130:0x403D40\n      - 9324D1A8AE37A36AE560C37448C9705A:0x404950\n      - 2B8BEC5BCB1777EAA155D832F7AFC797:0x405C42\n      - 73CE04892E5F39EC82B00C02FC04C70F:0x40646E\n  features:\n    - or:\n      - and:\n        - basic block:\n          - and:\n            - description: initialize S\n            # misses if regular loop is used,\n            # however we cannot model that a loop contains a certain number\n            - characteristic: tight loop\n            - or:\n              - number: 0xFF\n              - number: 0x100\n        - or:\n          - description: modulo 256\n          - match: calculate modulo 256 via x86 assembly\n          - basic block:\n            - and:\n              - description: modulo via zero-extended mov from 8-bit register\n              - count(mnemonic(movzx)): 2 or more\n              # avoid false positives; filter out unexpected instructions\n              - not:\n                - or:\n                  - mnemonic: shl\n                  - mnemonic: rol\n                  - characteristic: nzxor\n        - or:\n          - description: modulo key length\n          - mnemonic: div\n          - mnemonic: idiv\n      - and:\n        - description: write DWORDs instead of bytes\n        - or:\n          - number: 0x03020100\n          - number: 0xFFFEFDFC\n        - instruction:\n          - or:\n            - mnemonic: add\n            - mnemonic: sub\n          - number: 0x04040404\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "mehunhoff@google.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: exit"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process\n    namespace: host-interaction/process/terminate\n    authors:\n      - moritz.raabe@mandiant.com\n      - mehunhoff@google.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - C91887D861D9BD4A5872249B641BC9F9:0x401A77\n      - 9B7CCAA2AE6A5B96E3110EBCBC4311F6:0x10010307\n  features:\n    - or:\n      - api: System.Diagnostics.Process::Kill\n      - api: System.Diagnostics.Process::WaitForExit\n      - api: System.Diagnostics.Process::WaitForExitAsync\n      - api: System.Environment::Exit\n      - api: System.Windows.Forms.Application::Exit\n      - api: exit\n      - api: Exit\n      - api: RstrtMgr.RmShutdown\n      - and:\n        - os: linux\n        - api: exit_group\n      - and:\n        - optional:\n          - match: open process\n        - or:\n          - api: kernel32.TerminateProcess\n          - api: ntdll.NtTerminateProcess\n          - api: kernel32.ExitProcess\n          - api: ZwTerminateProcess\n"
+      },
+      {
+        "id": "reads_files",
+        "name": "reads_files",
+        "description": "Reads files from disk",
+        "match_data": [
+          "{\"ReadFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "writes_files",
+        "name": "writes_files",
+        "description": "Writes to files on disk",
+        "match_data": [
+          "{\"WriteFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "2075",
+        "description": "Executes commands using a shell command-line interpreter",
+        "match_data": [
+          "sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \"",
+          "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+          "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4032",
+        "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "match_data": [
+          "/usr/bin/systemctl -> systemctl --quiet is-enabled cups.service",
+          "/usr/bin/systemctl -> systemctl --quiet is-active cups.service",
+          "/usr/bin/systemctl -> systemctl kill -s HUP rsyslog.service"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "clean1.lin@0/2@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4013",
+        "description": "Sample has stripped symbol table",
+        "match_data": [
+          "no"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5000",
+        "description": "Non-zero exit code suggests an error during the execution. Lookup the error code for hints.",
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0027.009",
+        "objective": "Cryptography",
+        "behavior": "Encrypt Data",
+        "method": "RC4",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "C0028.002",
+        "objective": "Cryptography",
+        "behavior": "Encryption Key",
+        "method": "RC4 KSA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "OC0006"
+      },
+      {
+        "id": "C0002"
+      }
+    ],
+    "processes_list": [
+      {
+        "process_id": "2159",
+        "name": "xterm -hold -e sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70"
+      },
+      {
+        "process_id": "2161",
+        "parent_process_id": "2159",
+        "name": "sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "parent_name": "xterm -hold -e sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "ancestor_names": [
+          "xterm -hold -e sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70"
+        ]
+      },
+      {
+        "process_id": "2162",
+        "parent_process_id": "2161",
+        "name": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "parent_name": "sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "ancestor_names": [
+          "sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+          "xterm -hold -e sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70"
+        ]
+      },
+      {
+        "process_id": "3491",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3492",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3493",
+        "name": "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \""
+      },
+      {
+        "process_id": "3499",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/dpkg.log.1"
+        ]
+      },
+      {
+        "process_id": "3500",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/syslog.1"
+        ]
+      },
+      {
+        "process_id": "3501",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog"
+      },
+      {
+        "process_id": "3504",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/kern.log.1"
+        ],
+        "files_written": [
+          "/var/log/kern.log.1.gz"
+        ]
+      },
+      {
+        "process_id": "3505",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/auth.log.1"
+        ],
+        "files_written": [
+          "/var/log/auth.log.1.gz"
+        ]
+      },
+      {
+        "process_id": "3506",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+      },
+      {
+        "process_id": "3538",
+        "name": "/tmp/98974f91ee144cc0b55094ae8fdcfe70"
+      },
+      {
+        "process_id": "3494",
+        "parent_process_id": "3493",
+        "name": "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+        "files_opened": [
+          "/etc/",
+          "/etc/rc2.d/",
+          "/etc/rc3.d/",
+          "/etc/rc4.d/",
+          "/etc/rc5.d/",
+          "/etc/rcS.d/",
+          "/usr/sbin/invoke-rc.d"
+        ],
+        "parent_name": "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \"",
+        "ancestor_names": [
+          "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \""
+        ]
+      },
+      {
+        "process_id": "3502",
+        "parent_process_id": "3501",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "files_opened": [
+          "/usr/lib/rsyslog/rsyslog-rotate"
+        ],
+        "parent_name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+        "ancestor_names": [
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog"
+        ]
+      },
+      {
+        "process_id": "3507",
+        "parent_process_id": "3506",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "parent_name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "ancestor_names": [
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      },
+      {
+        "process_id": "3495",
+        "parent_process_id": "3494",
+        "name": "/sbin/runlevel",
+        "parent_name": "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+        "ancestor_names": [
+          "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+          "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \""
+        ]
+      },
+      {
+        "process_id": "3496",
+        "parent_process_id": "3494",
+        "name": "/usr/bin/systemctl systemctl --quiet is-enabled cups.service",
+        "parent_name": "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+        "ancestor_names": [
+          "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+          "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \""
+        ]
+      },
+      {
+        "process_id": "3497",
+        "parent_process_id": "3494",
+        "name": "/usr/bin/ls ls /etc/rc[S2345].d/S[0-9][0-9]cups",
+        "files_opened": [
+          "/proc/filesystems",
+          "/usr/share/locale/en.UTF-8/LC_MESSAGES/coreutils.mo",
+          "/usr/share/locale/en.utf8/LC_MESSAGES/coreutils.mo",
+          "/usr/share/locale/en_US.UTF-8/LC_MESSAGES/coreutils.mo",
+          "/usr/share/locale/en_US.utf8/LC_MESSAGES/coreutils.mo",
+          "/usr/share/locale/en_US/LC_MESSAGES/coreutils.mo",
+          "/usr/share/locale/locale.alias"
+        ],
+        "parent_name": "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+        "ancestor_names": [
+          "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+          "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \""
+        ]
+      },
+      {
+        "process_id": "3498",
+        "parent_process_id": "3494",
+        "name": "/usr/bin/systemctl systemctl --quiet is-active cups.service",
+        "files_opened": [
+          "/lib/systemd/tls/avx512_1/libc.so.6",
+          "/lib/systemd/tls/avx512_1/x86_64/libc.so.6",
+          "/lib/systemd/tls/haswell/avx512_1/libc.so.6",
+          "/lib/systemd/tls/haswell/avx512_1/x86_64/libc.so.6",
+          "/lib/systemd/tls/haswell/libc.so.6",
+          "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+          "/proc/1/environ",
+          "/proc/1/sched",
+          "/proc/3498/stat",
+          "/proc/cmdline",
+          "/proc/self/stat",
+          "/proc/sys/kernel/osrelease",
+          "/run/systemd/container",
+          "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+        ],
+        "parent_name": "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+        "ancestor_names": [
+          "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+          "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \""
+        ]
+      },
+      {
+        "process_id": "3503",
+        "parent_process_id": "3502",
+        "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+        "files_opened": [
+          "/proc/3503/stat"
+        ],
+        "parent_name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "ancestor_names": [
+          "/usr/lib/rsyslog/rsyslog-rotate",
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog"
+        ]
+      },
+      {
+        "process_id": "3508",
+        "parent_process_id": "3507",
+        "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+        "files_opened": [
+          "/proc/3508/stat"
+        ],
+        "parent_name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "ancestor_names": [
+          "/usr/lib/rsyslog/rsyslog-rotate",
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      }
+    ],
+    "command_executions": [
+      "/bin/gzip",
+      "sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \"",
+      "invoke-rc.d --quiet cups restart",
+      "/sbin/runlevel",
+      "systemctl --quiet is-enabled cups.service",
+      "ls /etc/rc[S2345].d/S[0-9][0-9]cups",
+      "systemctl --quiet is-active cups.service",
+      "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "systemctl kill -s HUP rsyslog.service",
+      "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+    ],
+    "verdicts": [
+      "CLEAN"
+    ],
+    "files_dropped": [
+      {
+        "path": "/var/log/auth.log.1.gz",
+        "sha256": "61625fd8b084f70f242d08f74e4fa2ecdc8417582026b1cb600942ccc655abd2",
+        "type": "GZIP",
+        "process_name": "/bin/gzip",
+        "process_id": "3505"
+      },
+      {
+        "path": "/var/log/kern.log.1.gz",
+        "sha256": "8e8711854186c68e23686fcfbd018d80558c34fa87b5498435e001c7124a3c7c",
+        "type": "GZIP",
+        "process_name": "/bin/gzip",
+        "process_id": "3504"
+      }
+    ],
+    "memory_dumps": [
+      {
+        "file_name": "3538.1.000055f17c3fa000.000055f17c41b000.rw-.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "135168",
+        "base_address": "94495660158976",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.000055f17c002000.000055f17c146000.rw-.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "1327104",
+        "base_address": "94495657189376",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.000055f17bdfc000.000055f17be01000.r-x.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "20480",
+        "base_address": "94495653761024",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007ffd60971000.00007ffd60992000.rw-.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "135168",
+        "base_address": "140726224101376",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.000055f17c001000.000055f17c002000.rw-.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "4096",
+        "base_address": "94495655862272",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007fb4a448e000.00007fb4a448f000.rw-.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "4096",
+        "base_address": "140413827084288",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007fb4a4442000.00007fb4a4448000.rw-.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "24576",
+        "base_address": "140413826793472",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007ffd609e8000.00007ffd609e9000.r-x.sdmp",
+        "process": "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "size": "4096",
+        "base_address": "140726224457728",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encrypt data using RC4 KSA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "T1064",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes commands using a shell command-line interpreter",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2075"
+          }
+        ]
+      },
+      {
+        "id": "T1543.002",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4032"
+          }
+        ]
+      }
+    ],
+    "verdict_confidence": 99,
+    "processes_tree": [
+      {
+        "process_id": "2159",
+        "name": "xterm -hold -e sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+        "children": [
+          {
+            "process_id": "2161",
+            "name": "sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+            "children": [
+              {
+                "process_id": "2162",
+                "name": "/tmp/98974f91ee144cc0b55094ae8fdcfe70"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3491",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3492",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3493",
+        "name": "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \"",
+        "children": [
+          {
+            "process_id": "3494",
+            "name": "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+            "children": [
+              {
+                "process_id": "3495",
+                "name": "/sbin/runlevel"
+              },
+              {
+                "process_id": "3496",
+                "name": "/usr/bin/systemctl systemctl --quiet is-enabled cups.service"
+              },
+              {
+                "process_id": "3497",
+                "name": "/usr/bin/ls ls /etc/rc[S2345].d/S[0-9][0-9]cups",
+                "files_opened": [
+                  "/proc/filesystems",
+                  "/usr/share/locale/en.UTF-8/LC_MESSAGES/coreutils.mo",
+                  "/usr/share/locale/en.utf8/LC_MESSAGES/coreutils.mo",
+                  "/usr/share/locale/en_US.UTF-8/LC_MESSAGES/coreutils.mo",
+                  "/usr/share/locale/en_US.utf8/LC_MESSAGES/coreutils.mo",
+                  "/usr/share/locale/en_US/LC_MESSAGES/coreutils.mo",
+                  "/usr/share/locale/locale.alias"
+                ]
+              },
+              {
+                "process_id": "3498",
+                "name": "/usr/bin/systemctl systemctl --quiet is-active cups.service",
+                "files_opened": [
+                  "/lib/systemd/tls/avx512_1/libc.so.6",
+                  "/lib/systemd/tls/avx512_1/x86_64/libc.so.6",
+                  "/lib/systemd/tls/haswell/avx512_1/libc.so.6",
+                  "/lib/systemd/tls/haswell/avx512_1/x86_64/libc.so.6",
+                  "/lib/systemd/tls/haswell/libc.so.6",
+                  "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+                  "/proc/1/environ",
+                  "/proc/1/sched",
+                  "/proc/3498/stat",
+                  "/proc/cmdline",
+                  "/proc/self/stat",
+                  "/proc/sys/kernel/osrelease",
+                  "/run/systemd/container",
+                  "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+                ]
+              }
+            ],
+            "files_opened": [
+              "/etc/",
+              "/etc/rc2.d/",
+              "/etc/rc3.d/",
+              "/etc/rc4.d/",
+              "/etc/rc5.d/",
+              "/etc/rcS.d/",
+              "/usr/sbin/invoke-rc.d"
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3499",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/dpkg.log.1"
+        ]
+      },
+      {
+        "process_id": "3500",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/syslog.1"
+        ]
+      },
+      {
+        "process_id": "3501",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+        "children": [
+          {
+            "process_id": "3502",
+            "name": "/usr/lib/rsyslog/rsyslog-rotate",
+            "children": [
+              {
+                "process_id": "3503",
+                "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+                "files_opened": [
+                  "/proc/3503/stat"
+                ]
+              }
+            ],
+            "files_opened": [
+              "/usr/lib/rsyslog/rsyslog-rotate"
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3504",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/kern.log.1"
+        ],
+        "files_written": [
+          "/var/log/kern.log.1.gz"
+        ]
+      },
+      {
+        "process_id": "3505",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/auth.log.1"
+        ],
+        "files_written": [
+          "/var/log/auth.log.1.gz"
+        ]
+      },
+      {
+        "process_id": "3506",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "children": [
+          {
+            "process_id": "3507",
+            "name": "/usr/lib/rsyslog/rsyslog-rotate",
+            "children": [
+              {
+                "process_id": "3508",
+                "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+                "files_opened": [
+                  "/proc/3508/stat"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3538",
+        "name": "/tmp/98974f91ee144cc0b55094ae8fdcfe70"
+      }
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0",
+      "/var/log/auth.log.1.gz",
+      "/var/log/kern.log.1.gz"
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells",
+      "/etc/",
+      "/etc/rc2.d/",
+      "/etc/rc3.d/",
+      "/etc/rc4.d/",
+      "/etc/rc5.d/",
+      "/etc/rcS.d/",
+      "/lib/systemd/tls/avx512_1/libc.so.6",
+      "/lib/systemd/tls/avx512_1/x86_64/libc.so.6",
+      "/lib/systemd/tls/haswell/avx512_1/libc.so.6",
+      "/lib/systemd/tls/haswell/avx512_1/x86_64/libc.so.6",
+      "/lib/systemd/tls/haswell/libc.so.6",
+      "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+      "/proc/1/environ",
+      "/proc/1/sched",
+      "/proc/3498/stat",
+      "/proc/3503/stat",
+      "/proc/3508/stat",
+      "/proc/cmdline",
+      "/proc/filesystems",
+      "/proc/self/stat",
+      "/proc/sys/kernel/osrelease",
+      "/run/systemd/container",
+      "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "/usr/sbin/invoke-rc.d",
+      "/usr/share/locale/en.UTF-8/LC_MESSAGES/coreutils.mo",
+      "/usr/share/locale/en.utf8/LC_MESSAGES/coreutils.mo",
+      "/usr/share/locale/en_US.UTF-8/LC_MESSAGES/coreutils.mo",
+      "/usr/share/locale/en_US.utf8/LC_MESSAGES/coreutils.mo",
+      "/usr/share/locale/en_US/LC_MESSAGES/coreutils.mo",
+      "/usr/share/locale/locale.alias",
+      "/var/log/auth.log.1",
+      "/var/log/dpkg.log.1",
+      "/var/log/kern.log.1",
+      "/var/log/syslog.1"
+    ],
+    "text_highlighted": [
+      ""
+    ],
+    "processes_created": [
+      "xterm -hold -e sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+      "sh -c /tmp/98974f91ee144cc0b55094ae8fdcfe70",
+      "/tmp/98974f91ee144cc0b55094ae8fdcfe70",
+      "/bin/gzip",
+      "/bin/sh sh -c \"\\n\\t\\tinvoke-rc.d --quiet cups restart > /dev/null\\n\" logrotate_script \"/var/log/cups/*log \"",
+      "/usr/sbin/invoke-rc.d invoke-rc.d --quiet cups restart",
+      "/sbin/runlevel",
+      "/usr/bin/systemctl systemctl --quiet is-enabled cups.service",
+      "/usr/bin/ls ls /etc/rc[S2345].d/S[0-9][0-9]cups",
+      "/usr/bin/systemctl systemctl --quiet is-active cups.service",
+      "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+      "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+    ],
+    "ja3_digests": [
+      "473cd7cb9faa642487833865d516e578"
+    ],
+    "dns_lookups": [
+      {
+        "hostname": "api.snapcraft.io",
+        "resolved_ips": [
+          "185.125.188.54",
+          "185.125.188.55",
+          "185.125.188.58",
+          "185.125.188.60",
+          "185.125.188.59",
+          "185.125.188.57",
+          "2620:2d:4000:1010::42",
+          "2620:2d:4000:1010::6d",
+          "2620:2d:4000:1010::2cc",
+          "2620:2d:4000:1010::117"
+        ]
+      }
+    ],
+    "ip_traffic": [
+      {
+        "destination_ip": "185.125.188.58",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      }
+    ],
+    "attack_techniques": {
+      "T1027": [
+        {
+          "severity": "INFO",
+          "description": "encrypt data using RC4 KSA",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "0"
+            }
+          ]
+        }
+      ],
+      "T1064": [
+        {
+          "severity": "INFO",
+          "description": "Executes commands using a shell command-line interpreter",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2075"
+            }
+          ]
+        }
+      ],
+      "T1543.002": [
+        {
+          "severity": "INFO",
+          "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4032"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

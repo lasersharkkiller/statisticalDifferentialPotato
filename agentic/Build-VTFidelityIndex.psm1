@@ -931,7 +931,10 @@ function Build-VTFidelityIndex {
 
                 # ----- registry keys (persistence-style only) -----
                 if ($d.registry_keys_set) {
-                    $d.registry_keys_set | Where-Object { $_ -match "Run|RunOnce|Services|Winlogon|AppInit|Shell|Policies" } |
+                    # Entries are {key,value} objects or "key = value" strings. Keep only the
+                    # key; otherwise the value is stored as (part of) the registry name.
+                    $d.registry_keys_set | ForEach-Object { if ($_ -is [string]) { ($_ -split ' = ', 2)[0] } elseif ($_.key) { "$($_.key)" } } |
+                        Where-Object { $_ -match "Run|RunOnce|Services|Winlogon|AppInit|Shell|Policies" } |
                         ForEach-Object {
                             $leaf = ($_ -split '\\')[-1]
                             if ($leaf -and $leaf.Length -gt 2) {

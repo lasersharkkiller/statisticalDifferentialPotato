@@ -166,6 +166,30 @@ $targets = @(
     @{ Vendor='Sur-Gard';         Category='Alarm';           Product='System-Receivers'
        Queries=@('name:"sur-gard"','name:"surgard"','name:"SG-System"','name:"System 5" surgard')
        MustMatch='sur-?gard|sg-system|system.?[5i]' }
+
+    # --- 2026-12-22: NextGen NSRL network-security vendors (software via VT; device
+    # firmware is login-gated). Signed client/management binaries are heavily scanned
+    # and sit in VT, unlike PAN-OS / IOS device images. Tight MustMatch: 'globalprotect'
+    # / 'anyconnect' are vendor-unique, so brand-word noise is minimal.
+    @{ Vendor='Palo-Alto-Networks'; Category='Endpoint-Software'; Product='GlobalProtect-Cortex'
+       Queries=@('name:"globalprotect" type:peexe','name:"GlobalProtect64" type:msi','name:"globalprotect" type:msi','name:"cortex xdr" type:peexe','name:"cortexxdr" type:peexe')
+       MustMatch='globalprotect|global.?protect|pangp[as]|cortex.?xdr|cortexxdr|palo.?alto|paloalto' }
+
+    @{ Vendor='Cisco';            Category='Endpoint-Software'; Product='SecureClient-AnyConnect'
+       Queries=@('name:"anyconnect" type:peexe','name:"cisco secure client" type:peexe','name:"anyconnect" type:msi','name:"cisco-secure-client" type:peexe','name:"asdm" type:jar')
+       MustMatch='anyconnect|cisco.?secure.?client|cisco-secure-client|vpnui|vpnagent|\basdm\b' }
+
+    @{ Vendor='Fortinet';         Category='Endpoint-Software'; Product='FortiClient'
+       Queries=@('name:"forticlient" type:peexe','name:"forticlient" type:msi','name:"FortiClientVPN" type:peexe','name:"fortiexplorer" type:peexe','name:"forticonverter" type:peexe')
+       MustMatch='forticlient|fortinet|fortivpn|fortiexplorer|forticonverter|fortitray|fortisslvpn' }
+
+    @{ Vendor='Juniper-Networks'; Category='Endpoint-Software'; Product='Secure-Connect-Junos'
+       # "juniper"/"junos"/"jnpr" are badly overloaded: the bare words matched a
+       # visual-novel game ("Juniper's Knot"), GameMaker installers, "Juniper Music",
+       # "Juniper Plushie Battle Royale", etc. (all det 0, legit software, NOT Juniper
+       # Networks). Require networking-product tokens only.
+       Queries=@('name:"juniper secure connect"','name:"junos pulse" type:peexe','name:"junipersetupclient"','name:"jnprns.sys"')
+       MustMatch='juniper[-_ ]?secure[-_ ]?connect|junos[-_ ]?pulse|junospulse|junipersetupclient|jnprns' }
 )
 
 if ($Vendors) { $targets = @($targets | Where-Object { $Vendors -contains $_.Vendor }) }

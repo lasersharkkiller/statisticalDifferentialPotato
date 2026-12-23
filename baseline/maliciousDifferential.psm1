@@ -82,8 +82,18 @@ function Get-MaliciousDifferentialAnalysis {
             if (-not $Path -or -not (Test-Path $Path)) { return $null }
             try {
                 $json = Get-Content $Path -Raw | ConvertFrom-Json
-                if ($json.data -is [array]) { return $json.data[0].attributes } else { return $json.data.attributes }
+                # /behaviour_summary puts fields directly under data; /behaviours uses data[].attributes.
+                $d = if ($json.data -is [array]) { $json.data[0] } else { $json.data }
+                if ($d.attributes) { return $d.attributes } else { return $d }
             } catch { return $null }
+        }
+        # {key,value} objects compare by reference as hashtable keys; reduce to strings.
+        function Get-RegistryItems ($Attr) {
+            foreach ($r in @($Attr.registry_keys_set) + @($Attr.registry_keys_opened)) {
+                if (-not $r) { continue }
+                if ($r -is [string]) { $r }
+                elseif ($r.key) { if ($r.value) { "$($r.key) = $($r.value)" } else { "$($r.key)" } }
+            }
         }
         function Add-Hit($dict, $map, $key, $c) { if(!$dict[$key]){$dict[$key]=0}; $dict[$key]++; if(!$map[$key]){$map[$key]=@()}; $map[$key]+=$c }
 
@@ -253,6 +263,7 @@ function Get-MaliciousDifferentialAnalysis {
         $Maps = @{ WinAPI=@{}; Elf=@{}; Sigma=@{}; Yara=@{}; Cert=@{}; Tags=@{}; Mitre=@{}; Mutex=@{}; Reg=@{}; Proc=@{}; MemUrls=@{}; MemDomains=@{}; IdsRules=@{} }
 
         $BaseTotal = 0
+        $BaseBehTotal = 0   # baseline files that actually have behaviour data
         $BaseFiles = $BaseMainIndex.Values
         foreach ($file in $BaseFiles) {
             $BaseTotal++
@@ -268,10 +279,10 @@ function Get-MaliciousDifferentialAnalysis {
                 $bBasePath = $BaseBehIndex[$file.BaseName]
                 $bAttr = Get-BehaviorAttributes $bBasePath
                 if ($bAttr) {
+                    if (@($bAttr.PSObject.Properties.Name | Where-Object { $_ -ne 'verdicts' }).Count -gt 0) { $BaseBehTotal++ }
                     if($bAttr.mitre_attack_techniques){foreach($m in $bAttr.mitre_attack_techniques){Add-Hit $Base.Mitre $Maps.Mitre "$($m.id): $($m.signature_description)" $null}}
                     if($bAttr.mutexes_created){foreach($m in $bAttr.mutexes_created){Add-Hit $Base.Mutex $Maps.Mutex $m $null}}
-                    $rl=@(); if($bAttr.registry_keys_set){$rl+=$bAttr.registry_keys_set}; if($bAttr.registry_keys_opened){$rl+=$bAttr.registry_keys_opened}
-                    foreach($r in $rl){Add-Hit $Base.Reg $Maps.Reg $r $null}
+                    foreach($r in (Get-RegistryItems $bAttr)){Add-Hit $Base.Reg $Maps.Reg $r $null}
                     if($bAttr.processes_created){foreach($p in $bAttr.processes_created){Add-Hit $Base.Proc $Maps.Proc $p $null}}
                     if($bAttr.memory_pattern_urls){foreach($u in $bAttr.memory_pattern_urls){Add-Hit $Base.MemUrls $Maps.MemUrls $u $null}}
                     if($bAttr.memory_pattern_domains){foreach($d in $bAttr.memory_pattern_domains){Add-Hit $Base.MemDomains $Maps.MemDomains $d $null}}
@@ -318,8 +329,7 @@ function Get-MaliciousDifferentialAnalysis {
                 if ($bAttr) {
                     if($bAttr.mitre_attack_techniques){foreach($m in $bAttr.mitre_attack_techniques){Add-Hit $Targ.Mitre $Maps.Mitre "$($m.id): $($m.signature_description)" $ctx}}
                     if($bAttr.mutexes_created){foreach($m in $bAttr.mutexes_created){Add-Hit $Targ.Mutex $Maps.Mutex $m $ctx}}
-                    $rl=@(); if($bAttr.registry_keys_set){$rl+=$bAttr.registry_keys_set}; if($bAttr.registry_keys_opened){$rl+=$bAttr.registry_keys_opened}
-                    foreach($r in $rl){Add-Hit $Targ.Reg $Maps.Reg $r $ctx}
+                    foreach($r in (Get-RegistryItems $bAttr)){Add-Hit $Targ.Reg $Maps.Reg $r $ctx}
                     if($bAttr.processes_created){foreach($p in $bAttr.processes_created){Add-Hit $Targ.Proc $Maps.Proc $p $ctx}}
                     if($bAttr.memory_pattern_urls){foreach($u in $bAttr.memory_pattern_urls){Add-Hit $Targ.MemUrls $Maps.MemUrls $u $ctx}}
                     if($bAttr.memory_pattern_domains){foreach($d in $bAttr.memory_pattern_domains){Add-Hit $Targ.MemDomains $Maps.MemDomains $d $ctx}}
@@ -338,9 +348,11 @@ function Get-MaliciousDifferentialAnalysis {
 
         foreach ($cat in $CatMap.Keys) {
             $Res = @(); $T=$Dicts[$cat]; $B=$BaseDicts[$cat]; $M=$MapDicts[$cat]
+            # Rate behaviour categories only against files that have behaviour data.
+            $Denom = if ($cat -in "MITRE Technique","Mutex","Registry Key","Process","Memory URL","Memory Domain","IDS Rule") { $BaseBehTotal } else { $BaseTotal }
             foreach ($k in $T.Keys) {
                 $mc=$T[$k]; $bc=if($B[$k]){$B[$k]}else{0}
-                $bfRaw = if($BaseTotal-gt 0){$bc/$BaseTotal}else{0}; $bf=[Math]::Round($bfRaw*100,4); $rar=100-$bf
+                $bfRaw = if($Denom -gt 0){$bc/$Denom}else{0}; $bf=[Math]::Round($bfRaw*100,4); $rar=100-$bf
                 $Dates = $M[$k] | Select -ExpandProperty ObservationDate -ErrorAction SilentlyContinue
                 $MaxDate = ($Dates | Sort -Descending | Select -First 1)
                 

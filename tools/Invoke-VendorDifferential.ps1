@@ -62,6 +62,15 @@ param(
     [switch]$Enterprise,
     [string]$EnterpriseSecretName = 'VT_Enterprise_Key',
     [int]$EnterpriseMinDelayMs    = 50,
+    # Retarget the known-good baseline to a different corpus branch (e.g. the
+    # NextGenNSRL network-gear branch) instead of OT. The malicious target
+    # corpus is unchanged. Defaults preserve the original OT behaviour exactly.
+    [string]$MainRoot = 'output-baseline\VirusTotal-main\OT',
+    [string]$BehRoot  = 'output-baseline\VirusTotal-behaviors\OT',
+    # Run a vendor even when a gate (behaviour yield, baseline size, or import
+    # coverage) would normally SKIP/DEFER it. The gate's reason is still shown in
+    # the plan so the output's limitations stay on the record. Use deliberately.
+    [switch]$Force,
     [switch]$WhatIfPlan
 )
 
@@ -69,8 +78,8 @@ $ErrorActionPreference = 'Stop'
 Set-Location $Repo
 Import-Module (Join-Path $Repo 'baseline\targetedMalwareDifferentialAnalysis.psm1') -Force
 
-$mainRoot = 'output-baseline\VirusTotal-main\OT'
-$behRoot  = 'output-baseline\VirusTotal-behaviors\OT'
+$mainRoot = $MainRoot   # OT by default; -MainRoot retargets (e.g. NextGenNSRL)
+$behRoot  = $BehRoot
 $malMain  = 'output-baseline\VirusTotal-main\malicious'
 
 Write-Host ''
@@ -149,14 +158,14 @@ foreach ($v in $cands) {
     $plan.Add([pscustomobject]@{
         Vendor = $v.Name; MainFiles = $mainN; BehWithData = $behWithData
         Platform = $plat
-        Runnable = [string]::IsNullOrEmpty($reason); Reason = $reason
+        Runnable = ($Force -or [string]::IsNullOrEmpty($reason)); Reason = $reason
     })
 }
 
 Write-Host ''
 Write-Host ('{0,-24} {1,10} {2,12} {3,9}  {4}' -f 'VENDOR','BASELINE','BEHAV+DATA','PLATFORM','STATUS')
 foreach ($p in $plan) {
-    $status = if ($p.Runnable) { 'run' } else { $p.Reason }
+    $status = if ($p.Runnable) { if ($p.Reason) { "run (FORCED past: $($p.Reason))" } else { 'run' } } else { $p.Reason }
     $colour = if ($p.Runnable) { 'Green' } else { 'DarkYellow' }
     Write-Host ('{0,-24} {1,10:N0} {2,12:N0} {3,9}  {4}' -f $p.Vendor, $p.MainFiles, $p.BehWithData, $p.Platform, $status) -ForegroundColor $colour
 }

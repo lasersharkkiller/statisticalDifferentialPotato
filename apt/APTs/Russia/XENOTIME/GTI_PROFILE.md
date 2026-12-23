@@ -1,6 +1,6 @@
 # XENOTIME - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **TEMP.Veles** ($(@{id=threat-actor--90abfc42-91c6-11e9-89b1-af58de8f7ec2; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

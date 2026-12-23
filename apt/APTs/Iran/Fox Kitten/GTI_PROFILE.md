@@ -1,6 +1,6 @@
 # Fox Kitten - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Fox Kitten** ($(@{id=threat-actor--bfb0bc20-5bdf-47ff-b07f-dbd9a3cb9772; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **Fox Kitten** ($(@{id=threat-actor--bfb0bc20-5bdf-47ff-b
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 23; domains 17; ips 19; urls 0; refs 10 |
+| Counters | files 76; domains 17; ips 20; urls 6; refs 10 |
 
 ## Description
 

@@ -1,21 +1,21 @@
 # unc3886 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
-Matched GTI collection **UNC3886** ($(@{id=threat-actor--8c08dbe7-3ed0-4d7d-b315-22d8774a5bd9; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
+Matched GTI collection **UNC3886** ($(@{id=threat-actor--bc1d58bc-4b23-5a4b-ba80-6a25ede0ee4d; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
 |---|---|
 | GTI name | UNC3886 |
 | Alt names |  |
 | Source region | CN |
-| Targeted regions |  |
+| Targeted regions | PH; FR; IE; TR; US; TW; LI; IN; SG; AU; ZA; AM; CL; CH; GB |
 | Targeted industries |  |
-| Motivations |  |
-| First / last seen |  /  |
-| Counters | files 57; domains 3; ips 41; urls 0; refs 5 |
+| Motivations | @{last_seen=; first_seen=; value=Espionage; confidence=confirmed; description=} |
+| First / last seen | 1581407224 / 1750908526 |
+| Counters | files 999; domains 1; ips 95; urls 79; refs 18 |
 
 ## Description
 
-UNC3886 is an advanced cyber espionage group with unique capabilities in how they operate on-network as well as the tools they utilize in their campaigns. UNC3886 has been observed targeting firewall and virtualization technologies which lack EDR support. Their ability to manipulate firewall firmware and exploit a zero-day indicates they have curated a deeper-level of understanding of such technologies. UNC3886 has modified publicly available malware, specifically targeting *nix operating systems.
+UNC3886 is a suspected Chinese espionage operator that has compromised network devices at targets where they leveraged novel techniques against virtualization technologies. They installed custom malware built for such technologies by leveraging code from open-source projects as well as exploiting zero-day vulnerabilities. We are continuing to gather evidence and identify overlaps between UNC3886 and other suspected Chinese espionage groups, including targeting and the use of distinct tactics, techniques, and procedures.
 
 

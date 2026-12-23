@@ -1,6 +1,6 @@
 # XDSpy - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **XDSpy** ($(@{id=threat-actor--b205584e-db93-433a-b97a-7f2e19d8c188; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

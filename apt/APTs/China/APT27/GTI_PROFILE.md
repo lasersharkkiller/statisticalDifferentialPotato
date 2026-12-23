@@ -1,18 +1,18 @@
 # APT27 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT27** ($(@{id=threat-actor--bcfba250-5ef0-5a8e-a7a4-03ef7cfecb42; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
 |---|---|
 | GTI name | APT27 |
-| Alt names | APT27 (Positive Technologies); Bronze Union (Dell SecureWorks); Circle Typhoon (Microsoft); Emissary Panda (Anomali); Emissary Panda (CrowdStrike); Emissary Panda (NCC Group); Iron Tiger (Trend Micro); Linen Typhoon (Microsoft); Luckymouse (AVAST Software); LuckyMouse (Kaspersky); RedGolf (Recorded Future); SHORE CASTLE (GTIG); TG3390 (Dell SecureWorks); Winnti (ESET); Winnti Area 6 (ProtectWise); Winnti Area 7 (ProtectWise); Winnti Area 8 (ProtectWise) |
+| Alt names | Apt27 (Bundesamt für Verfassungsschutz (BfV)); APT27 (Positive Technologies); Bronze Union (Dell SecureWorks); Circle Typhoon (Microsoft); Emissary Panda (Anomali); Emissary Panda (CrowdStrike); Emissary Panda (NCC Group); Iron Tiger (Trend Micro); Linen Typhoon (Microsoft); Luckymouse (AVAST Software); LuckyMouse (Kaspersky); RedGolf (Recorded Future); SHORE CASTLE (GTIG); TG3390 (Dell SecureWorks); Winnti (ESET); Winnti Area 6 (ProtectWise); Winnti Area 7 (ProtectWise); Winnti Area 8 (ProtectWise) |
 | Source region | CN |
-| Targeted regions | IT; PH; IR; GB; KZ; SA; UA; TH; EG; RS; HK; AE; SG; DE; CA |
+| Targeted regions | GB; DE; UA; PH; AR; TN; KW; IL; RS; HK; FR; EG; TW; AE; IR |
 | Targeted industries |  |
-| Motivations | @{first_seen=; confidence=confirmed; description=; last_seen=; value=Espionage} |
+| Motivations | @{confidence=confirmed; value=Espionage; description=; first_seen=; last_seen=} |
 | First / last seen | 1004227200 / 1748402075 |
-| Counters | files 727; domains 283; ips 264; urls 74; refs 166 |
+| Counters | files 743; domains 298; ips 264; urls 74; refs 166 |
 
 ## Description
 

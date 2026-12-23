@@ -1,21 +1,21 @@
 # Warp Panda - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
-Matched GTI collection **UNC5221** ($(@{id=threat-actor--b797832d-0411-5574-b7cf-c51b22e08423; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
+Matched GTI collection **WARP PANDA** ($(@{id=threat-actor--820afecb-e91f-424e-8e70-0ac880963191; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
 |---|---|
-| GTI name | UNC5221 |
-| Alt names | UTA0178 (Volexity); Verdantbamboo (Volexity); Warp Panda (CrowdStrike) |
+| GTI name | WARP PANDA |
+| Alt names |  |
 | Source region | CN |
-| Targeted regions | ES; KR; JP; FR; TW; DE; GB; IE; US; NL |
+| Targeted regions |  |
 | Targeted industries |  |
-| Motivations | @{last_seen=; description=; confidence=confirmed; first_seen=; value=Espionage} |
-| First / last seen | 1696821000 / 1788971426 |
-| Counters | files 50; domains 41; ips 280; urls 6; refs 63 |
+| Motivations |  |
+| First / last seen |  /  |
+| Counters | files 8; domains 3; ips 14; urls 0; refs 0 |
 
 ## Description
 
-UNC5221 is a suspected China-nexus espionage actor that has been observed conducting operations as early as October 2023, with evidence of exploiting vulnerabilities in various edge devices. Their initial activity in December 2023 specifically involved the pre-disclosure, zero-day exploitation of CVE-2023-46805 (authentication bypass) and CVE-2024-21887 (command injection), which impacted Ivanti Connect Secure VPN (formerly Pulse Secure) and Ivanti Policy Security appliances. More recently, they have continued to leverage new Ivanti zero-day exploits, including CVE-2025-0282 and CVE-2025-22457, and most recently a critical pre-authentication remote code execution vulnerability within BeyondTrust Remote Support servers, CVE-2026-1731.
+WARP PANDA is a China-nexus APT that targets VMware vCenter environments and Microsoft Azure infrastructures, primarily focusing on legal, technology, and manufacturing sectors in the U.S. The group exploits internet-facing edge devices for initial access, later pivoting to vCenter environments using compromised credentials or vulnerabilities. Their toolkit includes the BRICKSTORM backdoor, along with implants like Junction and GuestConduit, which facilitate command execution and network traffic tunneling. WARP PANDA demonstrates advanced OPSEC and aims for long-term persistence and data exfiltration aligned with the interests of the People's Republic of China.
 
 

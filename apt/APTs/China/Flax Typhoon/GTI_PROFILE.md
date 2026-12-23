@@ -1,6 +1,6 @@
 # Flax Typhoon - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Flax Typhoon** ($(@{id=threat-actor--50ee2b1b-979e-4507-8747-8597a95938f6; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **Flax Typhoon** ($(@{id=threat-actor--50ee2b1b-979e-4507
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 3; domains 99; ips 96; urls 0; refs 3 |
+| Counters | files 29; domains 107; ips 100; urls 0; refs 3 |
 
 ## Description
 

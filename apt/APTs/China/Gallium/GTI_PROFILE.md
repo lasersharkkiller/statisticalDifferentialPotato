@@ -1,6 +1,6 @@
 # Gallium - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **GALLIUM** ($(@{id=threat-actor--e400b6c5-77cf-453d-ba0f-44575583ac6c; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **GALLIUM** ($(@{id=threat-actor--e400b6c5-77cf-453d-ba0f
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 22; domains 2; ips 9; urls 0; refs 6 |
+| Counters | files 28; domains 37; ips 9; urls 0; refs 6 |
 
 ## Description
 

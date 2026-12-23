@@ -1,6 +1,6 @@
 # Salt Typhoon - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **UNC5807** ($(@{id=threat-actor--9b5758e6-14c9-5c7c-b3e0-eb97f78198e9; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **UNC5807** ($(@{id=threat-actor--9b5758e6-14c9-5c7c-b3e0
 | GTI name | UNC5807 |
 | Alt names | Operator Panda (CrowdStrike); Salt Typhoon (Microsoft) |
 | Source region | CN |
-| Targeted regions | US; SG; AU; RO; GB; AE; CA; PH |
+| Targeted regions | AE; AU; PH; GB; JP; SG; US; CA |
 | Targeted industries |  |
-| Motivations | @{value=Espionage; confidence=confirmed; first_seen=; description=; last_seen=} |
-| First / last seen | 1578065253 / 1742459814 |
-| Counters | files 6; domains 0; ips 133; urls 3; refs 13 |
+| Motivations | @{description=; confidence=confirmed; value=Espionage; first_seen=; last_seen=} |
+| First / last seen | 1578065253 / 1788755692 |
+| Counters | files 6; domains 0; ips 138; urls 3; refs 13 |
 
 ## Description
 

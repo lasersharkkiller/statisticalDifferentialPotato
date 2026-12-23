@@ -1,6 +1,6 @@
 # APT33 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT33** ($(@{id=threat-actor--85f95b08-99df-515f-91d1-bc3c17d65b80; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT33** ($(@{id=threat-actor--85f95b08-99df-515f-91d1-b
 | GTI name | APT33 |
 | Alt names | APT33 (ClearSky); APT33 (Hyas); APT33 (Recorded Future); APT33 (Trend Micro); BLEAK ION (GTIG); Curiousserpens (Palo Alto Networks); Elfin (Symantec); Magnallium (Dragos); Nimbusmanticore (Check Point); Peach Sandstorm (Microsoft); Refined Kitten (CrowdStrike); Rocket Kitten (Crowdstrike); TA455 (Proofpoint) |
 | Source region | IR |
-| Targeted regions | CH; CA; GB; US; JP; NL; KR; AU; SA |
+| Targeted regions | JP; KR; SA; NL; US; CA; CH; AU |
 | Targeted industries |  |
-| Motivations | @{value=Espionage; description=; first_seen=; last_seen=; confidence=confirmed} |
+| Motivations | @{description=; last_seen=; first_seen=; confidence=confirmed; value=Espionage} |
 | First / last seen | 1304467200 / 1562548225 |
-| Counters | files 620; domains 101; ips 51; urls 47; refs 21 |
+| Counters | files 622; domains 101; ips 51; urls 47; refs 21 |
 
 ## Description
 

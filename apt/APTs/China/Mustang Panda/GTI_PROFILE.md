@@ -1,6 +1,6 @@
 # Mustang Panda - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **MUSTANG PANDA** ($(@{id=threat-actor--78bf726c-a9e6-11e8-9e43-77249a2f7339; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -10,9 +10,9 @@ Matched GTI collection **MUSTANG PANDA** ($(@{id=threat-actor--78bf726c-a9e6-11e
 | Source region | CN |
 | Targeted regions | DE; US |
 | Targeted industries | Civil society |
-| Motivations | @{description=; value=Espionage; last_seen=; confidence=crowdsourced; first_seen=} |
+| Motivations | @{value=Espionage; first_seen=; confidence=crowdsourced; description=; last_seen=} |
 | First / last seen |  /  |
-| Counters | files 664; domains 84; ips 99; urls 45; refs 15 |
+| Counters | files 888; domains 185; ips 207; urls 324; refs 15 |
 
 ## Description
 

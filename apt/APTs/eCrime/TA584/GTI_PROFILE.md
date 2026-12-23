@@ -1,6 +1,6 @@
 # TA584 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **TA584** ($(@{id=threat-actor--670b3faa-10ab-4501-a982-e1b36233ed02; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **TA584** ($(@{id=threat-actor--670b3faa-10ab-4501-a982-e
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 0; domains 0; ips 0; urls 0; refs 0 |
+| Counters | files 2; domains 0; ips 7; urls 1; refs 0 |
 
 ## Description
 

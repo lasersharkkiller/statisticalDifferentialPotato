@@ -1,6 +1,6 @@
 # Volt Typhoon - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Volt Typhoon** ($(@{id=threat-actor--f02679fa-5e85-4050-8eb5-c2677d93306f; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **Volt Typhoon** ($(@{id=threat-actor--f02679fa-5e85-4050
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 90; domains 2; ips 50; urls 0; refs 4 |
+| Counters | files 170; domains 53; ips 79; urls 15; refs 4 |
 
 ## Description
 

@@ -1,6 +1,6 @@
 # Tick - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Tick** ($(@{id=threat-actor--add6554a-815a-4ac3-9b22-9337b9661ab8; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,9 +8,9 @@ Matched GTI collection **Tick** ($(@{id=threat-actor--add6554a-815a-4ac3-9b22-93
 | GTI name | Tick |
 | Alt names | BRONZE BUTLER; G0060; Nian; PLA Unit 61419; REDBALDKNIGHT; STALKER PANDA; Stalker Taurus; Swirl Typhoon; TEMP.Tick; TICK CASTLE |
 | Source region | CN |
-| Targeted regions | JP; RU; CN; KR |
+| Targeted regions | JP; RU; KR; CN |
 | Targeted industries | Private sector |
-| Motivations | @{description=; confidence=crowdsourced; last_seen=; first_seen=; value=Espionage} |
+| Motivations | @{value=Espionage; confidence=crowdsourced; description=; first_seen=; last_seen=} |
 | First / last seen |  /  |
 | Counters | files 278; domains 27; ips 7; urls 28; refs 14 |
 

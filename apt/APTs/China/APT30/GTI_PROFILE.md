@@ -1,6 +1,6 @@
 # APT30 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT30** ($(@{id=threat-actor--d2c7e893-1c7b-59d8-b841-e7cac85c0d0e; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT30** ($(@{id=threat-actor--d2c7e893-1c7b-59d8-b841-e
 | GTI name | APT30 |
 | Alt names | EagleScout; Flying Eagle; ISTHMUS CASTLE (GTIG); Override Panda (CrowdStrike) |
 | Source region | CN |
-| Targeted regions | TH; CU; KR; MY; US; VN; IN; SA; DE |
+| Targeted regions | MY; CU; US; SA; IN; TH; KR; VN; DE |
 | Targeted industries |  |
-| Motivations | @{value=Espionage; description=; confidence=confirmed; last_seen=; first_seen=} |
+| Motivations | @{confidence=confirmed; first_seen=; value=Espionage; description=; last_seen=} |
 | First / last seen | 1078963200 / 1593822774 |
-| Counters | files 335; domains 65; ips 5; urls 4; refs 6 |
+| Counters | files 337; domains 65; ips 5; urls 4; refs 6 |
 
 ## Description
 

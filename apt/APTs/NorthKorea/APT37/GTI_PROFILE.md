@@ -1,18 +1,18 @@
 # APT37 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT37** ($(@{id=threat-actor--f2392b87-a82c-51e1-8bed-509be447f8fd; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
 |---|---|
 | GTI name | APT37 |
-| Alt names | APT37 (Securonix); Geumseong121 (ESTsecurity); Group123 (Cisco Systems); Group123 (Qianxin); Inkysquid (Volexity); Itworkers (Palo Alto Networks); Kimsuky (Ahnlab); Kimsuky (DHS); Lazarus (Lexfo); PLAIN NEPTUNE (GTIG); Reaper; Reaper (Palo Alto Networks); Red Eyes (AhnLab); Scarcruft (Kaspersky) |
+| Alt names | APT37 (Securonix); Geumseong121 (ESTsecurity); Group123 (Cisco Systems); Group123 (Qianxin); Inkysquid (Volexity); Itworkers (Palo Alto Networks); Kimsuky (Ahnlab); Kimsuky (DHS); Lazarus (Lexfo); PLAIN NEPTUNE (GTIG); Reaper; Reaper (Palo Alto Networks); Red Eyes (AhnLab); Scarcruft (ESET); Scarcruft (Kaspersky) |
 | Source region | KP |
-| Targeted regions | EG; UA; VN; KR |
+| Targeted regions | VN; KR; UA; EG |
 | Targeted industries |  |
-| Motivations | @{description=; first_seen=; confidence=confirmed; value=Espionage; last_seen=} |
+| Motivations | @{value=Espionage; last_seen=; first_seen=; confidence=confirmed; description=} |
 | First / last seen | 1435550160 / 1757982299 |
-| Counters | files 462; domains 2; ips 11; urls 187; refs 36 |
+| Counters | files 465; domains 19; ips 11; urls 187; refs 36 |
 
 ## Description
 

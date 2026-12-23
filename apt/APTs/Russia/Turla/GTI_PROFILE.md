@@ -1,6 +1,6 @@
 # Turla - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Turla** ($(@{id=threat-actor--fa80877c-f509-4daf-8b62-20aba1635f68; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **Turla** ($(@{id=threat-actor--fa80877c-f509-4daf-8b62-2
 | GTI name | Turla |
 | Alt names | ATK13; Blue Python; G0010; Group 88; Hippo Team; IRON HUNTER; ITG12; KRYPTON; MAKERSMARK; Pacifier APT; Pfinet; Popeye; Secret Blizzard; SIG23; Snake; SUMMIT; TAG_0530; TURLA RELIC; UAC-0003; UAC-0024; UAC-0144; UNC4210; Uroburos; VENOMOUS Bear; Waterbug; WRAITH |
 | Source region | RU |
-| Targeted regions | NL; IR; IN; RU; US; DE; PL; BY; TJ; KZ; FR; IQ; SA; RO; UZ |
+| Targeted regions | IR; FR; PL; NL; TJ; SA; IQ; BY; US; KZ; RU; DE; RO; UZ; IN |
 | Targeted industries | Defense; Government, Administration |
-| Motivations | @{first_seen=; last_seen=; value=Espionage; description=; confidence=crowdsourced} |
+| Motivations | @{value=Espionage; first_seen=; confidence=crowdsourced; last_seen=; description=} |
 | First / last seen |  /  |
-| Counters | files 330; domains 455; ips 32; urls 114; refs 36 |
+| Counters | files 436; domains 487; ips 219; urls 167; refs 36 |
 
 ## Description
 

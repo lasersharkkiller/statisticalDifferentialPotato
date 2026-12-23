@@ -1,6 +1,6 @@
 # WASSONITE - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Wassonite** ($(@{id=threat-actor--fba00660-d18c-4af7-831c-25757e495907; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

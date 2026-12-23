@@ -1,6 +1,6 @@
 # FIN6 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **FIN6** ($(@{id=threat-actor--bae65c78-4797-570f-a09d-7ed41c83e85c; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **FIN6** ($(@{id=threat-actor--bae65c78-4797-570f-a09d-7e
 | GTI name | FIN6 |
 | Alt names | FIN6 (Morphisec); FIN6 (Trend Micro); FIN8 (Morphisec); ITG08 (IBM); Skeleton Spider; SQUID COMET (GTIG) |
 | Source region | Eastern Europe |
-| Targeted regions | US; CO; IN; FR; CA; CL; PH; KR; CH; ES; IE; GB; VG; CN; SG |
+| Targeted regions | US; CN; CO; KR; ES; PH; FR; IN; CA; GB; CL; VG; SG; IE; CH |
 | Targeted industries |  |
-| Motivations | @{value=Financial Gain; description=; last_seen=; confidence=confirmed; first_seen=} |
+| Motivations | @{confidence=confirmed; description=; first_seen=; value=Financial Gain; last_seen=} |
 | First / last seen | 1399882930 / 1758837935 |
-| Counters | files 2543; domains 785; ips 224; urls 557; refs 183 |
+| Counters | files 2556; domains 785; ips 224; urls 570; refs 130 |
 
 ## Description
 

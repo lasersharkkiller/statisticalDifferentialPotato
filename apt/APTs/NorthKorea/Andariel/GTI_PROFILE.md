@@ -1,6 +1,6 @@
 # Andariel - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Silent Chollima** ($(@{id=threat-actor--245c8dde-ed42-4c49-b48b-634e3e21bdd7; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **Silent Chollima** ($(@{id=threat-actor--245c8dde-ed42-4
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 220; domains 20; ips 38; urls 51; refs 3 |
+| Counters | files 665; domains 355; ips 177; urls 143; refs 3 |
 
 ## Description
 

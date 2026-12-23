@@ -1,6 +1,6 @@
 # Exotic Lily - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **EXOTIC LILY** ($(@{id=threat-actor--3ce2a9e0-c435-402a-a7f3-d48b64d1ab9d; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

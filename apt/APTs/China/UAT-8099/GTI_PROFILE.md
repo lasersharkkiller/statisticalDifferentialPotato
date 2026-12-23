@@ -1,6 +1,6 @@
 # UAT-8099 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **UAT-8099** ($(@{id=threat-actor--284151b2-6f0b-4835-9589-68a8c3287e1e; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

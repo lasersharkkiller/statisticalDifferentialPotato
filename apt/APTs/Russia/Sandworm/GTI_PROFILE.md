@@ -1,6 +1,6 @@
 # Sandworm - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Sandworm** ($(@{id=threat-actor--f512de42-f76b-40d2-9923-59e7dbdfec35; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **Sandworm** ($(@{id=threat-actor--f512de42-f76b-40d2-992
 | GTI name | Sandworm |
 | Alt names | APT44; Blue Echidna; ELECTRUM; FROZENBARENTS; G0034; IRIDIUM; IRON VIKING; Quedagh; SANDWORM RELIC; Seashell Blizzard; TeleBots; TEMP.Noble; UAC-0082; UAC-0113; UAC-0145; VOODOO BEAR |
 | Source region | RU |
-| Targeted regions | KG; GE; IR; RU; PL; AZ; BY; KZ; UA; IL; LT |
+| Targeted regions | AZ; IR; PL; BY; RU; KZ; LT; IL; KG; UA; GE |
 | Targeted industries | Private sector; Government, Administration |
-| Motivations | @{confidence=crowdsourced; last_seen=; value=Espionage; description=; first_seen=} |
+| Motivations | @{confidence=crowdsourced; first_seen=; value=Espionage; last_seen=; description=} |
 | First / last seen |  /  |
-| Counters | files 546; domains 5; ips 8; urls 22; refs 22 |
+| Counters | files 1326; domains 55; ips 65; urls 164; refs 22 |
 
 ## Description
 

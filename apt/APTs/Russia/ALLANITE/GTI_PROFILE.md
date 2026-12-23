@@ -1,6 +1,6 @@
 # ALLANITE - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **ALLANITE** ($(@{id=threat-actor--a9000eaf-2b75-4ec7-8dcf-fe1bb5c77470; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

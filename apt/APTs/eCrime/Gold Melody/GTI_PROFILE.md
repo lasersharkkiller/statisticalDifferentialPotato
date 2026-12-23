@@ -1,6 +1,6 @@
 # Gold Melody - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **UNC961** ($(@{id=threat-actor--6ca32cd4-0c60-5f0b-91fb-e6e590f1f10b; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **UNC961** ($(@{id=threat-actor--6ca32cd4-0c60-5f0b-91fb-
 | GTI name | UNC961 |
 | Alt names | Carbanak (RSA); Gold Melody (Sophos); Prophet Spider (CrowdStrike) |
 | Source region |  |
-| Targeted regions | CA; BM; SG; FR; GB; US; IL; PL |
+| Targeted regions | IL; CA; US; PL; SG; BM; GB; FR |
 | Targeted industries |  |
-| Motivations | @{value=Financial Gain; description=; confidence=confirmed; first_seen=; last_seen=} |
+| Motivations | @{description=; first_seen=; value=Financial Gain; confidence=confirmed; last_seen=} |
 | First / last seen | 1225476973 / 1694448119 |
-| Counters | files 284; domains 0; ips 76; urls 95; refs 78 |
+| Counters | files 289; domains 0; ips 76; urls 96; refs 66 |
 
 ## Description
 

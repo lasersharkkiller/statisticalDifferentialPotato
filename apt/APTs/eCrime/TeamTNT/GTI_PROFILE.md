@@ -1,6 +1,6 @@
 # TeamTNT - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **TeamTNT** ($(@{id=threat-actor--27de6a09-844b-4dcb-9ff9-7292aad826ba; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **TeamTNT** ($(@{id=threat-actor--27de6a09-844b-4dcb-9ff9
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 322; domains 19; ips 21; urls 23; refs 11 |
+| Counters | files 334; domains 32; ips 24; urls 23; refs 11 |
 
 ## Description
 

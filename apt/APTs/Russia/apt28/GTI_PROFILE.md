@@ -1,18 +1,18 @@
 # apt28 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT28** ($(@{id=threat-actor--8211bc17-9216-5e83-b54d-d1b04add12f3; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
 |---|---|
 | GTI name | APT28 |
-| Alt names | Apt28 (CERT Polska); APT28 (Google); APT28 (Malwarebytes); APT28 (NCSC); Apt28 (S2 Grupo); APT28 (ZScaler); Bluedelta (Recorded Future); Fancy Bear (CrowdStrike); Fancy Bear (DuskRise Inc.); Fancy Bear (ThreatConnect); Fancy Bears' Hack Team; Fighting Ursa (Palo Alto Networks); Forest Blizzard (Microsoft); Frozenlake (Google); Graphite (Dragos); Group74 (Cisco Systems); Iron Twilight (Dell SecureWorks); Itg05 (IBM Xforce); ITG05 (IBM); LAKE RELIC (GTIG); Pawn Storm (Trend Micro); Ryuk (RisqIQ); Sednit Group (ESET); Sidewinder (Kaspersky); Sofacy (Kaspersky); Sofacy group (Palo Alto Networks); TG4127 (Dell SecureWorks); Tsar |
+| Alt names | Apt28 (CERT Polska); APT28 (Google); APT28 (Malwarebytes); APT28 (NCSC); Apt28 (S2 Grupo); APT28 (ZScaler); Bluedelta (Recorded Future); Fancy Bear (CrowdStrike); Fancy Bear (DuskRise Inc.); Fancy Bear (ThreatConnect); Fancy Bears' Hack Team; Fighting Ursa (Palo Alto Networks); Forest Blizzard (Microsoft); Frozenlake (Google); Graphite (Dragos); Group74 (Cisco Systems); Iron Twilight (Dell SecureWorks); Itg05 (IBM Xforce); ITG05 (IBM); LAKE RELIC (GTIG); Pawn Storm (Trend Micro); Sednit Group (ESET); Sofacy (Kaspersky); Sofacy group (Palo Alto Networks); Swallowtail (Symantec); TG4127 (Dell SecureWorks); Tsar |
 | Source region | RU |
-| Targeted regions | GE; IT; LT; JO; KR; AT; UZ; GB; PG; CZ; PL; BG; FR; CA; SK |
+| Targeted regions | BG; DE; TR; RO; UA; OM; MK; LT; GB; KR; CZ; SG; GE; AT; CA |
 | Targeted industries |  |
 | Motivations | ;  |
-| First / last seen | 1168905600 / 1767762433 |
-| Counters | files 2078; domains 998; ips 452; urls 869; refs 350 |
+| First / last seen | 1168905600 / 1770717685 |
+| Counters | files 2103; domains 996; ips 452; urls 874; refs 310 |
 
 ## Description
 

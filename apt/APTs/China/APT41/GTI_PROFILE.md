@@ -1,6 +1,6 @@
 # APT41 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT41** ($(@{id=threat-actor--9c88bd9c-f41b-59fa-bfb6-427b1755ea64; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT41** ($(@{id=threat-actor--9c88bd9c-f41b-59fa-bfb6-4
 | GTI name | APT41 |
 | Alt names | APT41 (Blackberry); APT41 (Darktrace); APT41 (Group-IB); APT41 (LAC); APT41 (LIFARS); APT41 (Recorded Future); Apt41 (Resecurity); APT41 (Team T5); Apt41 (ZScaler); Blackfly (Symantec); Brass Typhoon (Microsoft); Bronze Atlas (Dell SecureWorks); Bronze Export (Dell SecureWorks); Choiceguard (BAE); Cycldek (Kaspersky); Dalbit (AhnLab); Earth Baku (Trend Micro); Earth Lusca (TrendMicro); Gallium (BAE); Gallium (Palo Alto Networks); GREF; Group72 (Cisco Systems); Higaisa (Malwarebytes); M00nlight (AhnLab); Moray (Accenture); Othorene (Symantec); Red Dev 10 (PwC); RedAlpha (Recorded Future); Reddev4 (PwC); RedGolf (Recorded Future); Redkelpi (PwC); Sparklinggoblin (ESET); SPIRE CASTLE (GTIG); TA415 (Proofpoint); Tick (Trend Micro); Wicked Panda (CrowdStrike); Winnti (Dell SecureWorks); Winnti (ESET); Winnti Group (Kaspersky) |
 | Source region | CN |
-| Targeted regions | DK; AE; KR; PH; TR; FR; TH; US; CA; AU; JP; MX; SG; IN; ZA |
+| Targeted regions | US; IN; MN; ID; NL; KR; HK; TR; FR; PL; AE; MY; DK; SE; MX |
 | Targeted industries |  |
 | Motivations | ;  |
-| First / last seen | 1078790400 / 1768371729 |
-| Counters | files 2089; domains 1163; ips 358; urls 852; refs 259 |
+| First / last seen | 1078790400 / 1786384036 |
+| Counters | files 2128; domains 1166; ips 358; urls 869; refs 247 |
 
 ## Description
 

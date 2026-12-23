@@ -1,6 +1,6 @@
 # FIN7 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **FIN7** ($(@{id=threat-actor--80b173e4-2dbf-5139-9a35-b75ffb4eaef8; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **FIN7** ($(@{id=threat-actor--80b173e4-2dbf-5139-9a35-b7
 | GTI name | FIN7 |
 | Alt names | Calcium (Symantec); Carbanak (RSA); Carbanak (Trustwave); Carbanak group (Forcepoint); Carbon Spider (CrowdStrike); FIN7 (Esentire); FIN7 (Flashpoint); FIN7 (Gemini Advisory); FIN7 (Kaspersky); FIN7 (Mnemo); FIN7 (Morphisec); FIN7 (PTI); Navigator (Fox-IT); Sangria Tempest (Microsoft); Squeamishlibra (Palo Alto Networks); Stac5143 (Sophos); TA543 (Proofpoint); TelePort Crew (tr1adx); WILD COMET (GTIG) |
 | Source region | UA |
-| Targeted regions | CO; PL; DE; CA; IN; SE; GB; FR; US; DK |
+| Targeted regions | PL; CA; SE; DE; DK; FR; GB; IN; US; CO |
 | Targeted industries |  |
-| Motivations | @{confidence=confirmed; value=Financial Gain; first_seen=; last_seen=; description=} |
+| Motivations | @{value=Financial Gain; description=; last_seen=; first_seen=; confidence=confirmed} |
 | First / last seen | 1389391910 / 1676367648 |
-| Counters | files 2548; domains 589; ips 382; urls 247; refs 107 |
+| Counters | files 2560; domains 603; ips 382; urls 250; refs 104 |
 
 ## Description
 

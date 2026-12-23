@@ -1,6 +1,6 @@
 # TA551 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **UNC2420** ($(@{id=threat-actor--843f8aa0-2305-579a-a08a-f2f88f7815d1; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **UNC2420** ($(@{id=threat-actor--843f8aa0-2305-579a-a08a
 | GTI name | UNC2420 |
 | Alt names | Ce2021-0504 (CCCS); Gold Cabin (Dell Secureworks); Shathak (TS-WAY); TA551 (Palo Alto Networks); TA551 (Proofpoint) |
 | Source region | Eastern Europe |
-| Targeted regions | DE; CA; FR; PH; SA; KR; IT; SK; GB; US; CL; ID; MY; CH; IN |
+| Targeted regions | CH; IN; US; FR; ID; CA; CL; MY; SK; SA; JP; KR; GB; PH; IT |
 | Targeted industries |  |
-| Motivations | @{last_seen=; first_seen=; value=Financial Gain; description=; confidence=confirmed} |
+| Motivations | @{confidence=confirmed; last_seen=; first_seen=; description=; value=Financial Gain} |
 | First / last seen | 1551716893 / 1734450055 |
-| Counters | files 1500; domains 1121; ips 78; urls 1026; refs 41 |
+| Counters | files 1505; domains 1121; ips 78; urls 1026; refs 42 |
 
 ## Description
 

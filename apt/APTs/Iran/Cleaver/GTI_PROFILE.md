@@ -1,6 +1,6 @@
 # Cleaver - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Cleaver** ($(@{id=threat-actor--86724806-7ec9-4a48-a0a7-ecbde3bf4810; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **Cleaver** ($(@{id=threat-actor--86724806-7ec9-4a48-a0a7
 | GTI name | Cleaver |
 | Alt names | Alibaba; Cobalt Gypsy; G0003; Op Cleaver; Operation Cleaver; Tarh Andishan; TG-2889 |
 | Source region | IR |
-| Targeted regions | KR; CA; TR; PK; MX; IN; SA; GB; DE; IL; QA; FR; KW; CN; US |
+| Targeted regions | KR; PK; GB; FR; CA; KW; TR; SA; US; DE; QA; CN; IL; IN; MX |
 | Targeted industries | Private sector; Government, Administration |
-| Motivations | @{last_seen=; first_seen=; confidence=crowdsourced; value=Espionage; description=} |
+| Motivations | @{confidence=crowdsourced; value=Espionage; first_seen=; last_seen=; description=} |
 | First / last seen |  /  |
-| Counters | files 257; domains 116; ips 7; urls 0; refs 16 |
+| Counters | files 270; domains 128; ips 7; urls 0; refs 16 |
 
 ## Description
 

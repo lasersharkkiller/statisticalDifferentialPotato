@@ -1,6 +1,6 @@
 # UNC4221 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **UNC4221** ($(@{id=threat-actor--144d3a5e-2328-5b67-8426-567a9ae8b738; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -10,9 +10,9 @@ Matched GTI collection **UNC4221** ($(@{id=threat-actor--144d3a5e-2328-5b67-8426
 | Source region | RU |
 | Targeted regions | Europe |
 | Targeted industries |  |
-| Motivations | @{value=Espionage; last_seen=; confidence=confirmed; description=; first_seen=} |
+| Motivations | @{description=; last_seen=; first_seen=; value=Espionage; confidence=confirmed} |
 | First / last seen | 1632840336 / 1769430559 |
-| Counters | files 130; domains 434; ips 117; urls 157; refs 7 |
+| Counters | files 130; domains 434; ips 117; urls 172; refs 7 |
 
 ## Description
 

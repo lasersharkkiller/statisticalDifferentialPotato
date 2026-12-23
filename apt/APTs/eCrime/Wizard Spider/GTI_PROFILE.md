@@ -1,6 +1,6 @@
 # Wizard Spider - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **WIZARD SPIDER** ($(@{id=threat-actor--bdf4fe4f-af8a-495f-a719-cf175cecda1f; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **WIZARD SPIDER** ($(@{id=threat-actor--bdf4fe4f-af8a-495
 | GTI name | WIZARD SPIDER |
 | Alt names | DEV-0193; DEV-0237; FIN12; GOLD BLACKBURN; Periwinkle Tempest; Pistachio Tempest; Storm-0193; Storm-0230; TEMP.MixMaster; Trickbot LLC; UNC2053 |
 | Source region | RU |
-| Targeted regions | CR; FR; JP; AU; DE; NZ; UA; IE; TW; BS; GB; MX; IN; IT; CH |
-| Targeted industries | Finance; Health; Telecoms; Government, Administration; Defense |
+| Targeted regions | TW; NZ; CA; IE; GB; BS; IN; FR; CR; AU; IT; JP; MX; UA; DE |
+| Targeted industries | Defense; Government, Administration; Health; Telecoms; Finance |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 8583; domains 312; ips 2258; urls 1065; refs 17 |
+| Counters | files 8617; domains 323; ips 2357; urls 1079; refs 17 |
 
 ## Description
 

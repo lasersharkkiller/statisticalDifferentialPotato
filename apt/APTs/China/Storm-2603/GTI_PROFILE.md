@@ -1,18 +1,18 @@
 # Storm-2603 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Storm-2603** ($(@{id=threat-actor--981402be-3b2d-4310-a7c6-c773aec869c1; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
 |---|---|
 | GTI name | Storm-2603 |
-| Alt names |  |
+| Alt names | Longlegs |
 | Source region | CN |
 | Targeted regions |  |
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 0; domains 0; ips 0; urls 0; refs 1 |
+| Counters | files 102; domains 26; ips 53; urls 63; refs 1 |
 
 ## Description
 

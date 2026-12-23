@@ -1,6 +1,6 @@
 # Hafnium - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **HAFNIUM** ($(@{id=threat-actor--4f05d6c1-3fc1-4567-91cd-dd4637cc38b5; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **HAFNIUM** ($(@{id=threat-actor--4f05d6c1-3fc1-4567-91cd
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 89; domains 13; ips 7; urls 3; refs 26 |
+| Counters | files 101; domains 21; ips 29; urls 3; refs 26 |
 
 ## Description
 

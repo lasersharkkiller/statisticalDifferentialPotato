@@ -1,6 +1,6 @@
 # oilrig - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **OilRig** ($(@{id=threat-actor--42be2a84-5a5c-4c6d-9864-3f09d75bb0ba; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **OilRig** ($(@{id=threat-actor--42be2a84-5a5c-4c6d-9864-
 | GTI name | OilRig |
 | Alt names | APT 34; APT34; ATK40; Cobalt Gypsy; Crambus; Earth Simnavaz; EUROPIUM; Evasive Serpens; G0049; Hazel Sandstorm; Helix Kitten; IRN2; SOLAR ION; TA452; Twisted Kitten |
 | Source region | IR |
-| Targeted regions | SA; QA; KW; TR; US; LB; IL |
-| Targeted industries | Civil society; Private sector; Government, Administration |
-| Motivations | @{value=Espionage; description=; confidence=crowdsourced; first_seen=; last_seen=} |
+| Targeted regions | LB; KW; TR; QA; IL; US; SA |
+| Targeted industries | Private sector; Civil society; Government, Administration |
+| Motivations | @{value=Espionage; last_seen=; description=; first_seen=; confidence=crowdsourced} |
 | First / last seen |  /  |
-| Counters | files 3412; domains 43; ips 352; urls 77; refs 36 |
+| Counters | files 3638; domains 246; ips 510; urls 717; refs 36 |
 
 ## Description
 

@@ -1,6 +1,6 @@
 # Aquatic Panda - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Earth Lusca** ($(@{id=threat-actor--39150b30-61af-4d9c-9682-1595e145f3c1; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **Earth Lusca** ($(@{id=threat-actor--39150b30-61af-4d9c-
 | GTI name | Earth Lusca |
 | Alt names | AQUATIC PANDA; BountyGlad; BRONZE UNIVERSITY; Charcoal Typhoon; CHROMIUM; ControlX; FISHMONGER; Red Dev 10; Red Scylla; RedHotel; TAG-22 |
 | Source region | CN |
-| Targeted regions | NP; PH; FR; VN; AU; TH; MN; TW; NG; AE; DE; US; CN; JP; HK |
-| Targeted industries | Health; Cryptocurrency; News - Media; Religion; Education; Telecoms |
+| Targeted regions | FR; DE; CN; JP; AU; HK; MN; AE; PH; NP; NG; US; TW; TH; VN |
+| Targeted industries | Education; Religion; News - Media; Cryptocurrency; Telecoms; Health |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 59; domains 11; ips 78; urls 83; refs 15 |
+| Counters | files 130; domains 132; ips 123; urls 184; refs 15 |
 
 ## Description
 

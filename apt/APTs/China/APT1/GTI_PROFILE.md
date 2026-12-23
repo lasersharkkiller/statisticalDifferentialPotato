@@ -1,6 +1,6 @@
 # APT1 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT1** ($(@{id=threat-actor--0ac5c1db-8ad6-54b8-b4b9-c32fc738c54a; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT1** ($(@{id=threat-actor--0ac5c1db-8ad6-54b8-b4b9-c3
 | GTI name | APT1 |
 | Alt names | APT1 (Recorded Future); Bronze Sunset (Dell SecureWorks); Comment Crew (Internet); Comment Crew (ThreatConnect); Comment Panda (CrowdStrike); Commentcrew (Symantec); Fluorine (Microsoft); Foxy Panda (CrowdStrike); Group22 (Cisco Systems); Group3 (Cisco Systems); Kumming Group (Dell SecureWorks); Red Apollo (PWC); Shanghaigroup (Dell SecureWorks); TEMP.Webmonder; Tg-8223 (Dell SecureWorks); Tg8223 (Dell SecureWorks) |
 | Source region | CN |
-| Targeted regions | NO; DK; AE; FR; IL; CH; GB; CA; SG; IT; IN; TW; US; ZA; BE |
+| Targeted regions | TW; JP; AE; FR; IN; GB; BE; SG; DK; LU; IL; ZA; CH; US; CA |
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen | 1098662400 / 1467590400 |
-| Counters | files 609; domains 2676; ips 596; urls 4; refs 55 |
+| Counters | files 649; domains 2677; ips 601; urls 4; refs 55 |
 
 ## Description
 

@@ -1,6 +1,6 @@
 # Ke3chang - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT15** ($(@{id=threat-actor--ed3c1d58-b34b-5d6b-9e5c-362f38f27288; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT15** ($(@{id=threat-actor--ed3c1d58-b34b-5d6b-9e5c-3
 | GTI name | APT15 |
 | Alt names | APT15 (Intezer); APT15 (Recorded Future); Backdoordiplomacy (Bitdefender); Backdoordiplomacy (ESET); Bronze Palace (Dell SecureWorks); Bumblebee (Symantec); Earth Estries (Trend Micro); Gref (Dell SecureWorks); Ke3chang (Palo Alto Networks); Mirage (BAE); Nylon Typhoon (Microsoft); Playful Taurus (Palo Alto Networks); PlayfulDragon (Kaspersky); Redfoxtrot (Recorded Future); Redvulture (PwC); RIVER CASTLE (GTIG); ShadowNet (Citizen Lab); Social Network; Stac1248 (Sophos); Vixen Panda (CrowdStrike) |
 | Source region | CN |
-| Targeted regions | AE; MY; PK; FI; PL; KZ; TR; ZA; HR; PH; UA; SA; GB; IT; US |
+| Targeted regions | HR; PK; SA; KZ; IT; GB; AE; ZA; PH; TR; MY; US; FI; UA; PL |
 | Targeted industries |  |
-| Motivations | @{first_seen=; value=Espionage; confidence=confirmed; description=; last_seen=} |
+| Motivations | @{last_seen=; description=; confidence=confirmed; first_seen=; value=Espionage} |
 | First / last seen | 1104883200 / 1672531200 |
-| Counters | files 677; domains 980; ips 481; urls 22; refs 79 |
+| Counters | files 646; domains 895; ips 473; urls 22; refs 38 |
 
 ## Description
 

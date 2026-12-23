@@ -1,6 +1,6 @@
 # apt42 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT42** ($(@{id=threat-actor--35f887ad-6709-4d0b-8e9c-6b3fa09c783f; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT42** ($(@{id=threat-actor--35f887ad-6709-4d0b-8e9c-6
 | GTI name | APT42 |
 | Alt names | CALANQUE; CALANQUE ION; UNC788 |
 | Source region | IR |
-| Targeted regions | IL; AU; US; Europe |
-| Targeted industries | Government, Administration; Manufacturing; Education; Civil society; Legal; News - Media; Pharmacy; Energy; Health; Finance; Defense |
-| Motivations | @{confidence=crowdsourced; first_seen=; last_seen=; description=; value=Espionage} |
+| Targeted regions | IL; US; AU; Europe |
+| Targeted industries | Finance; Health; News - Media; Defense; Energy; Legal; Pharmacy; Civil society; Education; Manufacturing; Government, Administration |
+| Motivations | @{last_seen=; description=; confidence=crowdsourced; first_seen=; value=Espionage} |
 | First / last seen |  /  |
-| Counters | files 21; domains 156; ips 2; urls 22; refs 2 |
+| Counters | files 58; domains 174; ips 8; urls 32; refs 2 |
 
 ## Description
 

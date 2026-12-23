@@ -1,6 +1,6 @@
 # APT31 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT31** ($(@{id=threat-actor--55e6b2f5-02be-5589-8342-7b9edf248591; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT31** ($(@{id=threat-actor--55e6b2f5-02be-5589-8342-7
 | GTI name | APT31 |
 | Alt names | APT31 (ANSSI); APT31 (BAE); APT31 (Github); APT31 (Google); APT31 (Palo Alto Networks); APT31 (Positive Technologies); APT31 (ZScaler); Bronze Vinewood (Dell SecureWorks); Judgment Panda (CrowdStrike); Junglebamboo (AKA aspects for volexity); Redbravo (Recorded Future); Redkeres (PwC); Sheathminer (Symantec); Storm0558 (Microsoft); TA412 (Proofpoint); TIDE CASTLE (GTIG); Violet Typhoon (Microsoft) |
 | Source region | CN |
-| Targeted regions | SE; BR; US; MN; CA |
+| Targeted regions | CA; US; BR; MN; SE |
 | Targeted industries |  |
-| Motivations | @{first_seen=; value=Espionage; confidence=confirmed; last_seen=; description=} |
+| Motivations | @{value=Espionage; first_seen=; description=; last_seen=; confidence=confirmed} |
 | First / last seen | 1245110400 / 1737488852 |
-| Counters | files 481; domains 410; ips 43; urls 52; refs 23 |
+| Counters | files 483; domains 410; ips 43; urls 52; refs 23 |
 
 ## Description
 

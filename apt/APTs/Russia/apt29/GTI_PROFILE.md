@@ -1,6 +1,6 @@
 # apt29 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT29** ($(@{id=threat-actor--7a39953e-0dae-569a-9d49-d52a4a8865b1; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT29** ($(@{id=threat-actor--7a39953e-0dae-569a-9d49-d
 | GTI name | APT29 |
 | Alt names | APT-C-42 (Qihoo); Apt29 (CERT Polska); Apt29 (Check Point); APT29 (NCSC); APT29 (Volexity); BlueBravo (Recorded Future); Cloaked Ursa (Palo Alto Networks); Cozy Bear (CrowdStrike); Cozy Duke (Kaspersky); Dark Halo (Volexity); Dukes (ESET); GTG-20006 (Anthropic); ICE RELIC (GTIG); Midnight Blizzard (Microsoft); NobelBaron (SentinelOne); Nobelium (ANSSI); Nobelium (Blackberry); Nobelium (Recorded Future); SolarStorm (Palo Alto Networks); Storm-2945 (Microsoft); TEMP.Monkey; The Dukes (F-Secure); The Dukes (Volexity) |
 | Source region | RU |
-| Targeted regions | LI; LT; IN; NL; GR; GB; IL; ZA; AT; JO; DE; SG; NZ; NO; AU |
+| Targeted regions | CA; TR; LV; MG; PL; RO; SK; BE; HU; FI; ME; AT; MN; EE; SE |
 | Targeted industries |  |
-| Motivations | @{value=Espionage; last_seen=; description=; first_seen=; confidence=confirmed} |
+| Motivations | @{description=; first_seen=; confidence=confirmed; value=Espionage; last_seen=} |
 | First / last seen | 1037491200 / 1740054139 |
-| Counters | files 1178; domains 1934; ips 690; urls 189; refs 398 |
+| Counters | files 1205; domains 1938; ips 697; urls 190; refs 393 |
 
 ## Description
 

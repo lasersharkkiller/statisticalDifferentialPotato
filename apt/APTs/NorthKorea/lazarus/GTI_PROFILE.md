@@ -1,21 +1,21 @@
 # lazarus - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
-Matched GTI collection **TEMP.Hermit** ($(@{id=threat-actor--d23d86cc-d1f0-5564-97cb-7ed38398f5fd; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
+Matched GTI collection **UNC5471** ($(@{id=threat-actor--26f390c7-2440-58de-9f4b-331c50d0093c; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
 |---|---|
-| GTI name | TEMP.Hermit |
-| Alt names | Blockbuster (Palo Alto Networks); Diamond Sleet (Microsoft); HERMIT NEPTUNE (GTIG); Hidden Cobra (ClearSky); Hidden Cobra (McAfee); Hidden Cobra (Thai CERT); Hidden Cobra (US-CERT); Labyrinth Chollima (CrowdStrike); Lazarus (Ahnlab); Lazarus (AVAST Software); Lazarus (ESET); Lazarus (Intezer); Lazarus (JPCERT); Lazarus (Kaspersky); Lazarus (Lexfo); Lazarus (McAfee); Lazarus (QQ); Lazarus (Symantec); Lazarus (Telsy); Lazarus (Volexity); Lazarus Group (Novetta); TEMP.Hermit |
+| GTI name | UNC5471 |
+| Alt names | Lazarus (Carbon Black); Lazarus (JPCERT); Lazarus (QQ); Lazarus (Symantec); Moonstone Sleet (Microsoft) |
 | Source region | KP |
-| Targeted regions | DE; KR; US; MX; SG; GB |
+| Targeted regions |  |
 | Targeted industries |  |
-| Motivations | @{description=; last_seen=; first_seen=; value=Espionage; confidence=confirmed} |
-| First / last seen | 1403086612 / 1516646413 |
-| Counters | files 333; domains 7; ips 125; urls 17; refs 53 |
+| Motivations | ;  |
+| First / last seen | 1494955000 / 1741718851 |
+| Counters | files 80; domains 69; ips 60; urls 54; refs 41 |
 
 ## Description
 
-TEMP.Hermit is a cluster of North Korean cyber activity that has been active since at least 2013. The group has significant malware overlaps with other North Korean operators and is believed to share resources such as code and complete malware tools with other distinct actors. While observed TEMP.Hermit activity primarily targets entities in South Korea, it has also targeted other organizations worldwide. TEMP.Hermit's operations closely mirror Pyongyang's immediate geopolitical aims, including prolific espionage campaigns against government offices and defense companies, retaliatory destructive attacks against perceived enemies of the North Korean state, and financially-motivated campaigns against cryptocurrency-related businesses.
+UNC5471 is a suspected North Korean threat actor with both espionage and financial gain motives. The group has targeted developers in both the cryptocurrency and fintech industries in the past with both malicious NPM and Python packages. UNC5471 has strong similarities to TEMP.Hermit, including the use of similar infrastructure and malware families such as TENCURLS, SLIMLIME, and SUBLIME. UNC5471 has been observed deploying AGENDA ransomware.
 
 

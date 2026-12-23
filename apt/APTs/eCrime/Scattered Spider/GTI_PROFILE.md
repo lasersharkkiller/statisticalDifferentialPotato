@@ -1,6 +1,6 @@
 # Scattered Spider - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Scattered Spider** ($(@{id=threat-actor--3b238f3a-c67a-4a9e-b474-dc3897e00129; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **Scattered Spider** ($(@{id=threat-actor--3b238f3a-c67a-
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 41; domains 405; ips 32; urls 13; refs 2 |
+| Counters | files 79; domains 519; ips 39; urls 48; refs 2 |
 
 ## Description
 

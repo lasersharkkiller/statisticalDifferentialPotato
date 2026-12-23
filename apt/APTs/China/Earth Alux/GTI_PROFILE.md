@@ -1,6 +1,6 @@
 # Earth Alux - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Earth Alux** ($(@{id=threat-actor--6ccf810e-3021-4974-9b1e-29fb6cdcaedc; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **Earth Alux** ($(@{id=threat-actor--6ccf810e-3021-4974-9
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 0; domains 0; ips 0; urls 0; refs 2 |
+| Counters | files 289; domains 89; ips 26; urls 332; refs 2 |
 
 ## Description
 

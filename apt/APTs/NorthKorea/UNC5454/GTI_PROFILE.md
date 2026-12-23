@@ -1,6 +1,6 @@
 # UNC5454 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **UNC5454** ($(@{id=threat-actor--fee6ecfd-a790-5a74-9bdc-c2bb7e4d0823; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -10,7 +10,7 @@ Matched GTI collection **UNC5454** ($(@{id=threat-actor--fee6ecfd-a790-5a74-9bdc
 | Source region |  |
 | Targeted regions | Americas |
 | Targeted industries |  |
-| Motivations | @{last_seen=; value=Unknown; description=; confidence=confirmed; first_seen=} |
+| Motivations | @{last_seen=; value=Unknown; first_seen=; confidence=confirmed; description=} |
 | First / last seen | 1690800103 / 1765823815 |
 | Counters | files 57; domains 16; ips 7; urls 37; refs 5 |
 

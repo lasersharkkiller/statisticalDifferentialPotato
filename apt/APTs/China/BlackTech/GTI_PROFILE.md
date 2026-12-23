@@ -1,6 +1,6 @@
 # BlackTech - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **BlackTech** ($(@{id=threat-actor--320c42f7-eab7-4ef9-b09a-74396caa6c3e; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **BlackTech** ($(@{id=threat-actor--320c42f7-eab7-4ef9-b0
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 96; domains 27; ips 2; urls 10; refs 11 |
+| Counters | files 108; domains 36; ips 25; urls 67; refs 11 |
 
 ## Description
 

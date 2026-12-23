@@ -1,6 +1,6 @@
 # Gamaredon - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **TEMP.Armageddon** ($(@{id=threat-actor--99941acb-6bd7-5f27-8f97-2520f5976fb5; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **TEMP.Armageddon** ($(@{id=threat-actor--99941acb-6bd7-5
 | GTI name | TEMP.Armageddon |
 | Alt names | Aqua Blizzard (Microsoft); Gamaredon (Check Point); Gamaredon (Cisco Systems); Gamaredon (Elastic); Gamaredon (ESET); Gamaredon (Intezer); Gamaredon (Palo Alto Networks); Hive0051 (IBM Xforce); Primitive Bear (Anomali); Primitive Bear (CrowdStrike); Shuckworm (Symantec); TEMP.Armageddon; Tridentursa (Palo Alto Networks) |
 | Source region | RU |
-| Targeted regions | PL; BE; NO; DE; MY; IT; LV; AT; UA; US; GE |
+| Targeted regions | IT; US; BE; GE; UA; MY; DE; PL; AT; NO; LV |
 | Targeted industries |  |
-| Motivations | @{value=Espionage; description=; confidence=confirmed; first_seen=; last_seen=} |
-| First / last seen | 1230779161 / 1767012637 |
-| Counters | files 10216; domains 9782; ips 4268; urls 3205; refs 257 |
+| Motivations | @{last_seen=; confidence=confirmed; description=; value=Espionage; first_seen=} |
+| First / last seen | 1230779161 / 1794475962 |
+| Counters | files 9920; domains 9595; ips 4181; urls 3150; refs 232 |
 
 ## Description
 

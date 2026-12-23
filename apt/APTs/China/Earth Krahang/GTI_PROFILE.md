@@ -1,6 +1,6 @@
 # Earth Krahang - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Earth Krahang** ($(@{id=threat-actor--8cfc9653-51bc-40f1-a267-78a1b8c763f6; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **Earth Krahang** ($(@{id=threat-actor--8cfc9653-51bc-40f
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 108; domains 11; ips 13; urls 0; refs 3 |
+| Counters | files 137; domains 22; ips 50; urls 101; refs 3 |
 
 ## Description
 

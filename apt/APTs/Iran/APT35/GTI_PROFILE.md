@@ -1,6 +1,6 @@
 # APT35 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **APT35** ($(@{id=threat-actor--50f489d7-21d9-5bef-acff-2b444714ae4f; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **APT35** ($(@{id=threat-actor--50f489d7-21d9-5bef-acff-2
 | GTI name | APT35 |
 | Alt names | APT35 (Recorded Future); Charming Kitten (CrowdStrike); Cobalt Gypsy (Dell SecureWorks); Cobalt Oriole (Dell SecureWorks); Cricket (Symantec); Flying Kitten (CrowdStrike); Group26 (Cisco Systems); Imperial Kitten (CrowdStrike); Mint Sandstorm (Microsoft); Newsbeef (Kaspersky); Newscaster; RICH ION (GTIG); Rocket Kitten (Crowdstrike); Timberworm (Symantec); Tortoiseshell (Cisco Systems); Tortoiseshell (Facebook) |
 | Source region | IR |
-| Targeted regions | SA; IN; CH; GB; IQ; US; EG; DE; NL |
+| Targeted regions | IN; DE; GB; IQ; CH; NL; SA; EG; US |
 | Targeted industries |  |
-| Motivations | @{last_seen=; description=; confidence=confirmed; first_seen=; value=Espionage} |
+| Motivations | @{last_seen=; first_seen=; confidence=confirmed; description=; value=Espionage} |
 | First / last seen | 1341014400 / 1570357464 |
-| Counters | files 192; domains 241; ips 69; urls 57; refs 85 |
+| Counters | files 197; domains 241; ips 71; urls 57; refs 74 |
 
 ## Description
 

@@ -1,6 +1,6 @@
 # Mocha Manakin - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Mocha Manakin** ($(@{id=threat-actor--f2bbe78d-0701-467a-bc5b-3f4423181503; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

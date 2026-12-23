@@ -1,6 +1,6 @@
 # Storm-0501 - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Storm-0501** ($(@{id=threat-actor--f6a60403-4bcc-4fc6-ac07-abb913c1f080; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

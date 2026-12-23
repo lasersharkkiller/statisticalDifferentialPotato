@@ -1,6 +1,6 @@
 # MuddyWater - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **MuddyWater** ($(@{id=threat-actor--a29af069-03c3-4534-b78b-7d1a77ea085b; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -8,11 +8,11 @@ Matched GTI collection **MuddyWater** ($(@{id=threat-actor--a29af069-03c3-4534-b
 | GTI name | MuddyWater |
 | Alt names | ATK51; Boggy Serpens; COBALT ULSTER; Earth Vetala; G0069; Mango Sandstorm; MERCURY; MUDDY ION; MUDDYCOAST; Seedworm; Static Kitten; TA450; TEMP.Zagros |
 | Source region | IR |
-| Targeted regions | US; PK; IL; IQ; SA; TR; IN; AE; GE |
+| Targeted regions | IL; US; AE; IQ; IN; TR; GE; PK; SA |
 | Targeted industries | Government, Administration |
-| Motivations | @{confidence=crowdsourced; description=; last_seen=; value=Espionage; first_seen=} |
+| Motivations | @{first_seen=; value=Espionage; confidence=crowdsourced; last_seen=; description=} |
 | First / last seen |  /  |
-| Counters | files 538; domains 60; ips 132; urls 1599; refs 16 |
+| Counters | files 1430; domains 705; ips 381; urls 3643; refs 16 |
 
 ## Description
 

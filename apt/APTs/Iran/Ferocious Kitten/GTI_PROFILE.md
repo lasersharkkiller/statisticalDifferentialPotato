@@ -1,6 +1,6 @@
 # Ferocious Kitten - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Ferocious Kitten** ($(@{id=threat-actor--f34962a4-a792-4f23-af23-a8bf0f053fcf; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

@@ -1,6 +1,6 @@
 # Earth Ammit - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **TIDRONE** ($(@{id=threat-actor--020d512f-0636-482b-8033-2bd404e0321f; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

@@ -1,6 +1,6 @@
 # Silence - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **Silence group** ($(@{id=threat-actor--0d5e17fd-7a71-47fd-b4bc-867cdb833726; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |

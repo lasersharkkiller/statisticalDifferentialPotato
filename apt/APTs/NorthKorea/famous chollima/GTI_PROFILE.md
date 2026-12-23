@@ -1,6 +1,6 @@
 # famous chollima - GTI profile
 
-Generated 2026-10-02 from Google Threat Intelligence curated collections.
+Generated 2026-12-22 from Google Threat Intelligence curated collections.
 Matched GTI collection **WageMole** ($(@{id=threat-actor--09aa3edb-e956-43f0-9fcb-a3154b47d202; type=collection; links=; attributes=; context_attributes=}.id)), validated against name/alt_names.
 
 | Field | Value |
@@ -12,7 +12,7 @@ Matched GTI collection **WageMole** ($(@{id=threat-actor--09aa3edb-e956-43f0-9fc
 | Targeted industries |  |
 | Motivations |  |
 | First / last seen |  /  |
-| Counters | files 0; domains 7; ips 1; urls 0; refs 5 |
+| Counters | files 273; domains 508; ips 333; urls 284; refs 5 |
 
 ## Description
 

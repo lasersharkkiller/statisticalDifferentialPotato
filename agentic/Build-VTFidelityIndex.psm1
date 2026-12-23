@@ -104,7 +104,22 @@ function Build-VTFidelityIndex {
         # Suggested starting value 2.0, NOT calibrated - pick it from the Lift
         # column that tools\Get-GoodwareCoverageGaps.ps1 reports.
         [ValidateRange(0.0, 1000.0)]
-        [double]$MinLiftForVerdictPoints = 0.0
+        [double]$MinLiftForVerdictPoints = 0.0,
+
+        # EFFECT-SIZE WEIGHTING (default ON; fixes the RiskScore saturation bug).
+        # RiskScore was a pure posterior tail probability P(mal_rate > good_rate):
+        # a SIGNIFICANCE test. At this corpus size (M~20k, G~189k) nearly any real
+        # enrichment is "significant", so RiskScore saturated to 1.0 on features
+        # with no practical discriminating power - e.g. MITRE T1082 (in 63% of
+        # malware but ALSO ~51% of goodware, lift ~1.2x) scored Score100=100,
+        # VerdictPoints=22, poisoning the elasticPotato verdict path with FP-prone
+        # features. The fix gates significance by EFFECT SIZE: RiskScore =
+        # significance * E, where E = 1 - 1/lift is the malicious attributable
+        # fraction (lift<=1 -> E=0; lift->inf i.e. never-in-goodware -> E->1).
+        # Malware-exclusive indicators still score ~100; features common in
+        # goodware no longer can. Pass -NoEffectSizeWeighting to reproduce the
+        # legacy saturating RiskScore for A/B comparison.
+        [switch]$NoEffectSizeWeighting
     )
 
     if (-not [System.IO.Path]::IsPathRooted($BaselineRoot)) {
@@ -204,7 +219,19 @@ function Build-VTFidelityIndex {
     # Corpus-wide M / G totals (incremented once per processed file)
     $script:_vtfi_Mtotal = 0
     $script:_vtfi_Gtotal = 0
+    # Files that actually carry behaviour data. Most goodware reports are
+    # {"data": null}; dividing sandbox-derived dims by ALL files made common
+    # behaviours look rare in goodware and inflated their risk.
+    $script:_vtfi_MtotalBeh = 0
+    $script:_vtfi_GtotalBeh = 0
+    # Dims read from the main report; these keep the all-files totals.
+    $script:_vtfi_staticDims = @("cert-status","cert-publisher","vt-tag","sigma-rule","yara-rule")
     $script:_vtfi_GoodwareSubcorpora = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)  # cat -> file count
+
+    # Effect-size weighting state (default ON). Read inside Get-ArtifactScores so
+    # the two call sites don't each need the flag threaded through. See the
+    # -NoEffectSizeWeighting parameter for the full rationale.
+    $script:_vtfi_effectSize = -not $NoEffectSizeWeighting
 
     # -------------------------------------------------------------------------
     # Test-IsSandboxArtifactPath: returns $true if $Path is a VT sandbox
@@ -530,11 +557,40 @@ function Build-VTFidelityIndex {
         # must be floored to 1.0 to guarantee a valid Beta(alpha, beta).
         if ($beta -lt 1.0) { $beta = 1.0 }
         $I = Get-RegularizedIncompleteBeta -a $alpha -b $beta -x 0.5
-        $risk = 1.0 - $I
+        # Significance: posterior tail probability that mal_rate > good_rate.
+        $sig = 1.0 - $I
+        if ($sig -lt 0.0) { $sig = 0.0 } elseif ($sig -gt 1.0) { $sig = 1.0 }
+
+        # Smoothed corpus-normalized rates (shared by the effect-size and PMI axes
+        # so they agree). +0.5 / +1 keeps G=0 / Gtotal=0 finite.
+        $pMal  = ($M + 0.5) / ($Mtotal + 1.0)
+        $pGood = ($G + 0.5) / ($Gtotal + 1.0)
+
+        # EFFECT SIZE from corpus-normalized lift (malicious attributable fraction).
+        # lift <= 1 (not enriched vs goodware) -> E = 0; lift -> inf (never seen in
+        # goodware) -> E -> 1. This is what stops a statistically-significant but
+        # practically-undiscriminating feature (common in BOTH corpora) saturating.
+        $lift = if ($Gtotal -le 0) { 0.0 }
+                elseif ($pGood -gt 0.0) { $pMal / $pGood }
+                else { [double]::PositiveInfinity }
+        $E = if ($lift -le 1.0) { 0.0 }
+             elseif ([double]::IsInfinity($lift)) { 1.0 }
+             else { 1.0 - (1.0 / $lift) }
+
+        # Effect-size-aware risk is the verdict-bearing score. Legacy saturating
+        # behaviour (risk = sig) is available via -NoEffectSizeWeighting.
+        $risk = if ($script:_vtfi_effectSize) { $sig * $E } else { $sig }
         if ($risk -lt 0.0) { $risk = 0.0 } elseif ($risk -gt 1.0) { $risk = 1.0 }
 
-        $pmiRaw = [Math]::Log((($M + 0.5) / ($Mtotal + 1)), 2) - [Math]::Log((($G + 0.5) / ($Gtotal + 1)), 2)
-        $pmi = [Math]::Tanh($pmiRaw / 3.0)
+        # PMI is only meaningful with a populated goodware corpus. At Gtotal=0 the
+        # good-rate is a pure prior and the log-ratio is noise, so emit $null
+        # rather than a misleading number (degenerate corpus; see degenerate guard).
+        if ($Gtotal -le 0) {
+            $pmi = $null
+        } else {
+            $pmiRaw = [Math]::Log($pMal, 2) - [Math]::Log($pGood, 2)
+            $pmi = [Math]::Tanh($pmiRaw / 3.0)
+        }
 
         $denom = [Math]::Log10($P95Total + 1)
         if ($denom -le 0.0) { $denom = 1.0 }
@@ -546,12 +602,15 @@ function Build-VTFidelityIndex {
         $R = ($score100 -ge 85) -and ($score100 -lt 95) -and ($conf -ge 0.4)
 
         return [PSCustomObject]@{
-            RiskScore  = [Math]::Round($risk, 6)
-            PMI        = [Math]::Round($pmi, 6)
-            Confidence = [Math]::Round($conf, 6)
-            Score100   = [int]$score100
-            U          = $U
-            R          = $R
+            RiskScore    = [Math]::Round($risk, 6)
+            Significance = [Math]::Round($sig, 6)
+            EffectSize   = [Math]::Round($E, 6)
+            LiftES       = $(if ([double]::IsInfinity($lift)) { -1 } else { [Math]::Round($lift, 4) })
+            PMI          = $(if ($null -eq $pmi) { $null } else { [Math]::Round($pmi, 6) })
+            Confidence   = [Math]::Round($conf, 6)
+            Score100     = [int]$score100
+            U            = $U
+            R            = $R
         }
     }
 
@@ -607,6 +666,9 @@ function Build-VTFidelityIndex {
     #   endpoints/<host>/   = per-endpoint gold-image baselines (e.g.
     #                         RHEL-8.10-TAK), GOODWARE - live IT/server images
     #                         kept out of the OT corpus (separate population)
+    #   NextGenNSRL/<vendor>/ = network gear: router firmware (GL-iNet) and
+    #                         vendor client software (Palo Alto, Cisco,
+    #                         Fortinet, Juniper), GOODWARE
     #   localBaseline/<bucket>/ = drivers/, SignedVerified/, unsignedWin/,
     #                             unsignedLinux/, unverified/ subfolders,
     #                             GOODWARE - the legacy sub-bucket names
@@ -624,11 +686,11 @@ function Build-VTFidelityIndex {
     # Item 1 (staged) -- see -AptMasterIntelRole in the param block.
     if ($AptMasterIntelRole -eq 'Malicious') {
         $malCats  = @("malicious","apt-master-intel")
-        $goodCats = @("NSRL","OT","localBaseline","endpoints")
+        $goodCats = @("NSRL","OT","localBaseline","endpoints","NextGenNSRL")
         Write-Host "  [corpus] apt-master-intel => MALICIOUS side (-AptMasterIntelRole Malicious)" -ForegroundColor Yellow
     } else {
         $malCats  = @("malicious")
-        $goodCats = @("NSRL","OT","localBaseline","apt-master-intel","endpoints")
+        $goodCats = @("NSRL","OT","localBaseline","apt-master-intel","endpoints","NextGenNSRL")
     }
     $allCats  = $malCats + $goodCats
 
@@ -698,6 +760,15 @@ function Build-VTFidelityIndex {
                         $isWrapped = ("$($d.type)" -eq 'file_behaviour_summary')
                     }
                     if ($isWrapped) { $d = $d.attributes }
+                }
+
+                if ($d) {
+                    foreach ($prop in $d.PSObject.Properties) {
+                        if ($prop.Name -ne "verdicts") {
+                            if ($isMalicious) { $script:_vtfi_MtotalBeh++ } else { $script:_vtfi_GtotalBeh++ }
+                            break
+                        }
+                    }
                 }
 
                 $legitName   = ""
@@ -1198,6 +1269,22 @@ function Build-VTFidelityIndex {
     $altAUniqueCount = 0; $altARareCount = 0
     $Mtotal = [int]$script:_vtfi_Mtotal
     $Gtotal = [int]$script:_vtfi_Gtotal
+    $MtotalBeh = [int]$script:_vtfi_MtotalBeh
+    $GtotalBeh = [int]$script:_vtfi_GtotalBeh
+
+    # DEGENERATE CORPUS GUARD: Gtotal=0 means no goodware was scanned, so every
+    # entry has G=0, there is nothing to discriminate against, and RiskScore would
+    # saturate every feature to ~100. An index in this state must NEVER silently
+    # feed the consumer verdict path. When degenerate we: zero all VerdictPoints,
+    # let Get-ArtifactScores emit PMI=$null, and (below) force
+    # scoring.calibration_passed=$false + scoring.degenerate_corpus=$true so the
+    # consumer refuses the new scoring path regardless of any preserved flag.
+    $degenerate = ($Gtotal -le 0 -or $GtotalBeh -le 0)
+    if ($degenerate) {
+        Write-Warning ("DEGENERATE CORPUS: no goodware, or no goodware with behaviour data (Gtotal=$Gtotal, GtotalBeh=$GtotalBeh). Verdict points will be zeroed, " +
+                       "PMI nulled, and calibration_passed forced to \$false. Populate the goodware buckets " +
+                       "(NSRL / OT / localBaseline / apt-master-intel / endpoints / NextGenNSRL) under VirusTotal-behaviors\\ and rebuild.")
+    }
 
     foreach ($k in $script:_vtfi_keys) {
         $sep = $k.IndexOf('|')
@@ -1210,7 +1297,11 @@ function Build-VTFidelityIndex {
         $legit = if ($script:_vtfi_legit.ContainsKey($k)) { @($script:_vtfi_legit[$k]) } else { @() }
 
         $p95 = if ($script:_vtfi_dimMeta.ContainsKey($dim)) { [double]$script:_vtfi_dimMeta[$dim].P95Total } else { 1.0 }
-        $scores = Get-ArtifactScores -M $mc -G $gc -L $legit.Count -Mtotal $Mtotal -Gtotal $Gtotal -P95Total $p95
+        # Sandbox-derived dims are rated against files that have behaviour data.
+        $isStatic = $script:_vtfi_staticDims -contains $dim
+        $dimM = if ($isStatic) { $Mtotal } else { $MtotalBeh }
+        $dimG = if ($isStatic) { $Gtotal } else { $GtotalBeh }
+        $scores = Get-ArtifactScores -M $mc -G $gc -L $legit.Count -Mtotal $dimM -Gtotal $dimG -P95Total $p95
 
         # Preserve legacy S (bit-identical to legacy formula)
         $legacyS = if   ($gc -eq 0)  { 100.0 }
@@ -1231,15 +1322,18 @@ function Build-VTFidelityIndex {
         if ($script:_vtfi_pbLookup) {
             if ($script:_vtfi_pbLookup.ContainsKey($val)) { $altAPB = [int]$script:_vtfi_pbLookup[$val] }
             $betaPriorAltA = 1.0 + ($PBPriorKappa * [double]$altAPB)
-            $altAScores    = Get-ArtifactScores -M $mc -G $gc -L $legit.Count -Mtotal $Mtotal -Gtotal $Gtotal -P95Total $p95 -BetaPrior $betaPriorAltA
+            $altAScores    = Get-ArtifactScores -M $mc -G $gc -L $legit.Count -Mtotal $dimM -Gtotal $dimG -P95Total $p95 -BetaPrior $betaPriorAltA
             if ($altAScores.U) { $altAUniqueCount++ }
             if ($altAScores.R) { $altARareCount++ }
         }
 
-        # Preliminary verdict points (consumer may override per dim flag)
+        # Preliminary verdict points (consumer may override per dim flag).
+        # Skipped entirely when the corpus is degenerate (Gtotal=0): there is no
+        # goodware to discriminate against, PMI is $null, and no entry may carry
+        # verdict weight. $vp stays 0.
         $cap = if ($script:_vtfi_maxVP.ContainsKey($dim)) { [int]$script:_vtfi_maxVP[$dim] } else { 15 }
         $vp = 0
-        if (($mc + $gc) -ge 5) {
+        if ((($mc + $gc) -ge 5) -and (-not $degenerate)) {
             $vpRaw = (($scores.RiskScore - 0.5) * 40.0 + [Math]::Max(0.0, $scores.PMI) * 20.0) * $scores.Confidence
             $vp = [int][Math]::Round($vpRaw, [MidpointRounding]::AwayFromZero)
             if ($vp -lt 0)    { $vp = 0 }
@@ -1249,8 +1343,8 @@ function Build-VTFidelityIndex {
         # Effect size, always computed so it can be inspected even when the gate
         # is off. Additive 0.5 on G keeps never-seen-in-goodware features finite
         # instead of infinite.
-        $lift = if ($Gtotal -gt 0 -and $Mtotal -gt 0) {
-                    ([double]$mc / [double]$Mtotal) / ((([double]$gc + 0.5)) / [double]$Gtotal)
+        $lift = if ($dimG -gt 0 -and $dimM -gt 0) {
+                    ([double]$mc / [double]$dimM) / ((([double]$gc + 0.5)) / [double]$dimG)
                 } else { 0.0 }
 
         if ($MinLiftForVerdictPoints -gt 0.0 -and $vp -gt 0 -and $lift -lt $MinLiftForVerdictPoints) {
@@ -1277,6 +1371,8 @@ function Build-VTFidelityIndex {
             R             = $scores.R
             L             = $legit
             RiskScore     = $scores.RiskScore
+            Significance  = $scores.Significance
+            EffectSize    = $scores.EffectSize
             Confidence    = $scores.Confidence
             PMI           = $scores.PMI
             Score100      = $scores.Score100
@@ -1386,7 +1482,11 @@ function Build-VTFidelityIndex {
               } else { 0 }
         "$_=$ec"
     })
-    $sigInput = "Mtotal:$Mtotal,Gtotal:$Gtotal," + ($dimSigParts -join ',')
+    # Scoring semantics are part of the signature: flipping effect-size weighting
+    # (or hitting a degenerate corpus) changes what RiskScore MEANS, so a prior
+    # calibration PASS taken against the old definition must not be preserved.
+    $riskDef = if ($script:_vtfi_effectSize) { 'sig_x_es' } else { 'sig_only' }
+    $sigInput = "Mtotal:$Mtotal,Gtotal:$Gtotal,MtotalBeh:$MtotalBeh,GtotalBeh:$GtotalBeh,risk:$riskDef,degen:$([int][bool]$degenerate)," + ($dimSigParts -join ',')
     $sha256   = [System.Security.Cryptography.SHA256]::Create()
     try {
         $sigBytes = [System.Text.Encoding]::UTF8.GetBytes($sigInput)
@@ -1416,6 +1516,9 @@ function Build-VTFidelityIndex {
         totals                 = [PSCustomObject]@{
             Mtotal              = $Mtotal
             Gtotal              = $Gtotal
+            MtotalBehaviour     = $MtotalBeh   # denominators for sandbox-derived dims
+            GtotalBehaviour     = $GtotalBeh
+            StaticDimensions    = $script:_vtfi_staticDims
             FilesProcessed      = $totalProcessed
             GoodwareSubcorpora  = [PSCustomObject]$script:_vtfi_GoodwareSubcorpora
         }
@@ -1423,6 +1526,9 @@ function Build-VTFidelityIndex {
         corpus                 = [PSCustomObject]@{
             Mtotal              = $Mtotal
             Gtotal              = $Gtotal
+            MtotalBehaviour     = $MtotalBeh   # denominators for sandbox-derived dims
+            GtotalBehaviour     = $GtotalBeh
+            StaticDimensions    = $script:_vtfi_staticDims
             FilesProcessed      = $totalProcessed
             GoodwareSubcorpora  = [PSCustomObject]$script:_vtfi_GoodwareSubcorpora
         }
@@ -1434,6 +1540,21 @@ function Build-VTFidelityIndex {
             prior_beta             = 1.0
             l_weight               = 0.0
             confidence_norm_basis  = 'per_dimension_p95'
+            # RiskScore semantics. When effect_size_weighting is $true, RiskScore =
+            # significance * effect_size, where significance is the Beta posterior
+            # tail prob P(mal_rate > good_rate) and effect_size = 1 - 1/lift (the
+            # malicious attributable fraction, 0 when lift<=1). This gates out
+            # statistically-significant-but-undiscriminating features that used to
+            # saturate RiskScore to 1.0. Entries also carry raw Significance and
+            # EffectSize for provenance. $false restores the legacy saturating
+            # RiskScore = significance (see -NoEffectSizeWeighting).
+            risk_definition        = if ($script:_vtfi_effectSize) { 'significance_x_effectsize' } else { 'significance_only_legacy' }
+            effect_size_weighting  = [bool]$script:_vtfi_effectSize
+            # $true only when Gtotal=0 (no goodware scanned). A degenerate index
+            # carries no verdict weight: all VerdictPoints are 0, PMI is null, and
+            # calibration_passed is forced $false below. Consumers MUST refuse the
+            # verdict path when this is $true.
+            degenerate_corpus      = [bool]$degenerate
             canonicalization       = [PSCustomObject]@{
                 cert_publisher = 'lowercase + collapse whitespace + trim trailing , . ; space; CN= extracted from DN subject fallback'
                 cert_status    = 'TitleCase enum: SignedVerified|SelfSigned|Unsigned|SignedExpired|SignedRevoked|InvalidSignature|CatalogSigned'
@@ -1517,6 +1638,18 @@ function Build-VTFidelityIndex {
         $manifest.scoring.build_signature = $buildSignature
     }
 
+    # DEGENERATE OVERRIDE (runs AFTER the calibration merge so it wins over any
+    # preserved verdict). A Gtotal=0 index must never present as calibrated: force
+    # calibration_passed=$false regardless of what a prior manifest carried, and
+    # record why. The build_signature already encodes degen:1 so this build will
+    # not match a non-degenerate prior anyway, but we force it defensively.
+    if ($degenerate) {
+        $manifest.scoring.calibration_passed        = $false
+        $manifest.scoring.calibration_phase4_status = 'NOT_RUN'
+        $manifest.scoring.calibration_failed_reason = 'degenerate corpus: Gtotal=0 (no goodware scanned); index carries no verdict weight'
+        Write-Host "    [Build] DEGENERATE CORPUS (Gtotal=0): calibration_passed forced to \$false; verdict path disabled." -ForegroundColor Red
+    }
+
     $manifest | ConvertTo-Json -Depth 20 -Compress | Set-Content -Path $manifestPath -Encoding UTF8
     Write-Host "    fidelity-manifest.json written ($([Math]::Round((Get-Item $manifestPath).Length / 1KB, 1)) KB)" -ForegroundColor Green
 
@@ -1567,11 +1700,16 @@ function Build-VTFidelityIndex {
     Write-Host "    Files processed              : $totalProcessed"
     Write-Host "    Corpus Mtotal (malicious)    : $Mtotal"
     Write-Host "    Corpus Gtotal (goodware)     : $Gtotal"
+    Write-Host "    ...with behaviour data       : malicious $MtotalBeh, goodware $GtotalBeh"
     Write-Host "    Goodware subcorpora          :"
     foreach ($sc in $script:_vtfi_GoodwareSubcorpora.Keys) {
         Write-Host "      - $sc = $($script:_vtfi_GoodwareSubcorpora[$sc])"
     }
     Write-Host "    Total dim entries scored     : $($script:_vtfi_keys.Count)"
+    Write-Host ("    Effect-size weighting        : {0}" -f $(if ($script:_vtfi_effectSize) { 'ON (RiskScore = significance x effect_size)' } else { 'OFF (legacy saturating RiskScore)' })) -ForegroundColor $(if ($script:_vtfi_effectSize) { 'Green' } else { 'Yellow' })
+    if ($degenerate) {
+        Write-Host "    DEGENERATE CORPUS            : Gtotal=0 -> VerdictPoints zeroed, PMI null, calibration_passed=`$false" -ForegroundColor Red
+    }
     Write-Host "    Unique-to-malware (U)        : $uniqueCount"
     Write-Host "    Rare              (R)        : $rareCount"
     if ($script:_vtfi_pbLookup) {
@@ -1625,6 +1763,10 @@ function Build-VTFidelityIndex {
         FilesScanned   = $totalProcessed
         Mtotal         = $Mtotal
         Gtotal         = $Gtotal
+        MtotalBehaviour = $MtotalBeh
+        GtotalBehaviour = $GtotalBeh
+        EffectSizeWeighting = [bool]$script:_vtfi_effectSize
+        DegenerateCorpus    = [bool]$degenerate
         BuildSeconds   = [Math]::Round($elapsed.TotalSeconds)
         BlockingZeroDims = $blockingZero
     }

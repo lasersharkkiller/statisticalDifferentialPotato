@@ -59,6 +59,11 @@ foreach ($f in @($dimFile,$manifest)) {
 $mf = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
 $Mtotal = [double]$mf.totals.Mtotal
 $Gtotal = [double]$mf.totals.Gtotal
+# Newer builds rate sandbox-derived dims against files that have behaviour data.
+if ($mf.totals.PSObject.Properties["GtotalBehaviour"] -and $mf.totals.StaticDimensions -notcontains $Dimension) {
+    $Mtotal = [double]$mf.totals.MtotalBehaviour
+    $Gtotal = [double]$mf.totals.GtotalBehaviour
+}
 if ($Mtotal -le 0 -or $Gtotal -le 0) { Write-Error "Manifest totals unusable (M=$Mtotal G=$Gtotal)."; return }
 $usage = $null
 if ($mf.dimension_meta.PSObject.Properties[$Dimension]) { $usage = $mf.dimension_meta.$Dimension.usage }

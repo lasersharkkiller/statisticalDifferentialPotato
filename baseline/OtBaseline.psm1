@@ -621,6 +621,28 @@ function Get-OtBaseline {
     }
 }
 
+function Test-OtSecretArtifact {
+    # True if a file is credential/secret material that must never be uploaded to
+    # VT - submitting publishes the bytes to every VT enterprise subscriber. Even
+    # though device firmware is publicly downloadable, a /etc/shadow hash or an
+    # embedded private key should not be seeded into VT by us. Matched on the
+    # leaf name and the path. Conservative by design: public certs and DH params
+    # are dropped too (no analytic loss) rather than risk shipping a private key
+    # that shares their extension. PS 5.1-compatible (no null-coalescing).
+    [CmdletBinding()]
+    param([string]$Name, [string]$Path)
+    $n = if ($Name) { $Name.ToLowerInvariant().Trim() } else { '' }
+    $p = if ($Path) { ($Path -replace '\\','/').ToLowerInvariant() } else { '' }
+    $exact = @('shadow','shadow-','gshadow','gshadow-','passwd','passwd-','master.passwd',
+               '.htpasswd','id_rsa','id_dsa','id_ecdsa','id_ed25519','authorized_keys','known_hosts')
+    if ($exact -contains $n) { return $true }
+    if ($n -match '\.(key|pem|pfx|p12|jks|keystore|ppk|crt|cer|der|gpg|asc|priv)$') { return $true }
+    if ($n -match 'host_key' -or $n -match 'private.*key' -or $n -match '(^|[_.-])key$') { return $true }
+    if ($p -match '/\.ssh/' -or $p -match '/etc/dropbear/' -or $p -match '/ssl/private/' -or
+        $p -match '/etc/shadow' -or $p -match '/etc/passwd') { return $true }
+    return $false
+}
+
 function Submit-OtFilesNotInVT {
     [CmdletBinding()]
     param(
@@ -697,6 +719,7 @@ function Submit-OtFilesNotInVT {
     $skippedPend = 0
     $skippedBig  = 0
     $skippedNoFile = 0
+    $skippedSecret = 0
     $errors      = 0
 
     foreach ($row in $rows) {
@@ -723,6 +746,16 @@ function Submit-OtFilesNotInVT {
             Write-Host ("  [SKIP] {0}: too large ({1:N1}MB > {2:N0}MB direct-upload limit)" -f $row.FileName, ($fi.Length / 1MB), ($MaxFileSizeBytes / 1MB)) -ForegroundColor Yellow
             [void]$pendingHashes.Add($h)
             $skippedBig++
+            continue
+        }
+
+        # Never publish credential/secret material to VT (hard rule). Content-
+        # derived skip: mark the hash so other catalog rows for the same file do
+        # not re-trigger the check or an upload.
+        if (Test-OtSecretArtifact -Name $row.FileName -Path $fp) {
+            Write-Host "  [SKIP] $($row.FileName): credential/secret material - not uploaded to VT" -ForegroundColor DarkYellow
+            [void]$pendingHashes.Add($h)
+            $skippedSecret++
             continue
         }
 
@@ -794,7 +827,7 @@ function Submit-OtFilesNotInVT {
     }
 
     Write-Host ""
-    Write-Host "[DONE] submitted=$submitted pending-already=$skippedPend not-missing=$skipped404 too-big=$skippedBig no-file=$skippedNoFile errors=$errors"
+    Write-Host "[DONE] submitted=$submitted pending-already=$skippedPend not-missing=$skipped404 too-big=$skippedBig no-file=$skippedNoFile secret-withheld=$skippedSecret errors=$errors"
     if ($script:OtQuotaHit) {
         Write-Host "       Run stopped early due to VT quota." -ForegroundColor Yellow
     }
@@ -949,4 +982,4 @@ function Sync-VTPendingSubmissions {
     }
 }
 
-Export-ModuleMember -Function Get-OtBaseline, Submit-OtFilesNotInVT, Sync-VTPendingSubmissions
+Export-ModuleMember -Function Get-OtBaseline, Submit-OtFilesNotInVT, Sync-VTPendingSubmissions, Test-OtSecretArtifact

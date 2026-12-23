@@ -1,0 +1,643 @@
+{
+  "data": {
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "complete processing asynchronous IO request",
+        "description": "host-interaction/driver : signals that driver has finished all processing for a given IRP (part of major function)",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "api: IofCompleteRequest"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: complete processing asynchronous IO request\n    namespace: host-interaction/driver\n    authors:\n      - moritz.raabe@mandiant.com\n    description: signals that driver has finished all processing for a given IRP (part of major function)\n    scopes:\n      static: basic block\n      dynamic: span of calls\n    examples:\n      - Practical Malware Analysis Lab 10-03.sys_:0x10666\n  features:\n    - or:\n      - api: IoCompleteRequest\n      - api: IofCompleteRequest\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "check for software breakpoints",
+        "description": "anti-analysis/anti-debugging/debugger-detection",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "INT3",
+          "tight loop",
+          "contain loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: check for software breakpoints\n    namespace: anti-analysis/anti-debugging/debugger-detection\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires mnemonic features\n    mbc:\n      - Anti-Behavioral Analysis::Debugger Detection::Software Breakpoints [B0001.025]\n    references:\n      - https://github.com/LordNoteworthy/al-khaser/blob/master/al-khaser/AntiDebug/SoftwareBreakpoints.cpp\n      - https://anti-debug.checkpoint.com/techniques/assembly.html\n    examples:\n      - al-khaser_x86.exe_:0x431020\n  features:\n    - and:\n      - or:\n        - instruction:\n          - mnemonic: cmp\n          - number: 0xCC = INT3\n        - and:\n          - description: INT3 (long form)\n          - instruction:\n            - mnemonic: cmp\n            - number: 0xCD = INT3 (long form byte 1)\n          - instruction:\n            - mnemonic: cmp\n            - number: 0x03 = INT3 (long form byte 2)\n      - match: contain loop\n",
+        "refs": [
+          {
+            "ref": "https://github.com/LordNoteworthy/al-khaser/blob/master/al-khaser/AntiDebug/SoftwareBreakpoints.cpp"
+          },
+          {
+            "ref": "https://anti-debug.checkpoint.com/techniques/assembly.html"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "resolve function by parsing PE exports",
+        "description": "load-code/pe",
+        "authors": [
+          "sara-rn"
+        ],
+        "match_data": [
+          "mnemonic: movzx",
+          "loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: resolve function by parsing PE exports\n    namespace: load-code/pe\n    authors:\n      - sara-rn\n    scopes:\n      static: function\n      dynamic: unsupported  # requires characteristic, offset, mnemonic features\n    examples:\n      - 73CE04892E5F39EC82B00C02FC04C70F:0x406BA1\n  features:\n    - and:\n      - os: windows\n      - or:\n        - characteristic: loop\n        - mnemonic: movzx\n      - and:\n        - offset: 0x3C = IMAGE_DOS_HEADER.PE.e_lfanew\n        - or:\n          - and:\n            - arch: i386\n            - offset: 0x78 = offset to IMAGE_DATA_DIRECTORY[IMAGE_DIRECTORY_ENTRY_EXPORT]\n          - and:\n            - arch: amd64\n            - offset: 0x88 = offset to IMAGE_DATA_DIRECTORY[IMAGE_DIRECTORY_ENTRY_EXPORT]\n        - 3 or more:\n          - offset: 0x14 = IMAGE_EXPORT_DIRECTORY.NumberOfFunctions\n          - offset: 0x24 = IMAGE_EXPORT_DIRECTORY.AddressOfNameOrdinals\n          - offset: 0x20 = IMAGE_EXPORT_DIRECTORY.AddressOfNames\n          - offset: 0x18 = IMAGE_EXPORT_DIRECTORY.NumberOfNames\n          - offset: 0x1C = IMAGE_EXPORT_DIRECTORY.AddressOfFunctions\n      - optional:\n        - or:\n          - api: LoadLibrary\n          - api: strcmp\n"
+      },
+      {
+        "id": "4",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "hash data using SHA1",
+        "description": "data-manipulation/hashing/sha1",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "michael.hunhoff@mandiant.com",
+          "william.ballenthin@mandiant.com"
+        ],
+        "match_data": [
+          "B, also used in MD5, RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320",
+          "D, also used in MD5, RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320",
+          "likely SHA1 but also used in RIPEMD-160 and RIPEMD-320"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: hash data using SHA1\n    namespace: data-manipulation/hashing/sha1\n    authors:\n      - moritz.raabe@mandiant.com\n      - michael.hunhoff@mandiant.com\n      - william.ballenthin@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Cryptography::Cryptographic Hash::SHA1 [C0029.002]\n    examples:\n      - D063B1804E8D2BB26BD2E097141C1BBC:0x4344D0\n      - 91B08896FBDA9EDB8B6F93A6BC811EC6:0x180004878\n  features:\n    - or:\n      - and:\n        - description: Magic initialization constants used in SHA1\n        - number: 0x67452301 = A, also used in MD5, RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320\n        - number: 0xEFCDAB89 = B, also used in MD5, RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320\n        - number: 0x98BADCFE = C, also used in MD5, RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320\n        - number: 0x10325476 = D, also used in MD5, RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320\n        - number: 0xC3D2E1F0 = likely SHA1 but also used in RIPEMD-160 and RIPEMD-320\n      - and:\n        - number: 0x5A827999 = K(t) (0 <= t <= 19), also used in RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320\n        - number: 0x6ED9EBA1 = K(t) (20 <= t <= 39), also used in RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320\n        - number: 0x8F1BBCDC = K(t) (40 <= t <= 59), also used in RIPEMD-128, RIPEMD-160, RIPEMD-256, and RIPEMD-320\n        - number: 0xCA62C1D6 = K(t) (60 <= t <= 79), also used in RIPEMD-160 and RIPEMD-320\n      - basic block:\n        - and:\n          - number: 0x8004 = CALG_SHA1\n          - api: advapi32.CryptCreateHash\n      - call:\n        - and:\n          - number: 0x8004 = CALG_SHA1\n          - api: advapi32.CryptCreateHash\n      - and:\n        - api: System.Security.Cryptography.SHA1Managed::ctor\n        - optional:\n          - api: System.Security.Cryptography.HashAlgorithm::ComputeHash\n"
+      },
+      {
+        "id": "5",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "link many functions at runtime",
+        "description": "linking/runtime-linking",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: link many functions at runtime\n    namespace: linking/runtime-linking\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Execution::Shared Modules [T1129]\n    examples:\n      - b7b5e1253710d8927cbe07d52d2d2e10:0x401000\n  features:\n    - or:\n      - count(match(link function at runtime on Windows)): 5 or more\n      - count(match(link function at runtime on Linux)): 5 or more\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "contains PDB path",
+        "description": "executable/pe/pdb",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "regex: /:\\\\.*\\.pdb/"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: contains PDB path\n    namespace: executable/pe/pdb\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: file\n      dynamic: file\n    examples:\n      - 464EF2CA59782CE697BC329713698CCC  # level32.exe\n  features:\n    - string: /:\\\\.*\\.pdb/\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encrypt data using RC4 PRGA",
+        "description": "data-manipulation/encryption/rc4",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "contain loop",
+          "tight loop",
+          "loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encrypt data using RC4 PRGA\n    namespace: data-manipulation/encryption/rc4\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires characteristic, mnemonic, basicblock features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Cryptography::Encrypt Data::RC4 [C0027.009]\n      - Cryptography::Generate Pseudo-random Sequence::RC4 PRGA [C0021.004]\n    examples:\n      - 34404A3FB9804977C6AB86CB991FB130:0x403DB0\n      - 34404A3FB9804977C6AB86CB991FB130:0x403E50\n      - 9324D1A8AE37A36AE560C37448C9705A:0x4049F0\n      - 73CE04892E5F39EC82B00C02FC04C70F:0x4064C6\n  features:\n    - and:\n      # TODO: maybe add characteristic for nzxor reg size\n      - count(characteristic(nzxor)): 1\n      - or:\n        - match: calculate modulo 256 via x86 assembly\n        # compiler may do this via zero-extended mov from 8-bit register\n        - count(mnemonic(movzx)): 4 or more\n      # should not call (many) functions\n      - count(characteristic(calls from)): (0, 4)\n      # should not be too simple or too complex (50 is picked by intuition)\n      - count(basic blocks): (4, 50)\n      - match: contain loop\n      - optional:\n        - or:\n          - number: 0xFF\n          - number: 0x100\n"
+      },
+      {
+        "id": "8",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "delete network filter via WFP API",
+        "description": "host-interaction/network/traffic/filter",
+        "authors": [
+          "jakub.jozwiak@mandiant.com"
+        ],
+        "match_data": [
+          "api: FwpmFilterDeleteById0"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: delete network filter via WFP API\n    namespace: host-interaction/network/traffic/filter\n    authors:\n      - jakub.jozwiak@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Impact::Data Manipulation::Transmitted Data Manipulation [T1565.002]\n      - Defense Evasion::Impair Defenses::Disable or Modify System Firewall [T1562.004]\n    references:\n      - https://learn.microsoft.com/en-us/windows/win32/api/fwpmu/nf-fwpmu-fwpmfilterdeletebyid0\n      - https://learn.microsoft.com/en-us/windows/win32/api/fwpmu/nf-fwpmu-fwpmfilterdeletebykey0\n      - https://github.com/netero1010/EDRSilencer/blob/main/EDRSilencer.c\n    examples:\n      - d9531e53036c5d04fbe7d1aeae2988c3bf0fdec63774690c5df70cc121af8de4:0x10001DF0\n  features:\n    - or:\n      - api: fwpkclnt.FwpmFilterDeleteById0\n      - api: fwpkclnt.FwpmFilterDeleteByKey0\n",
+        "refs": [
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/fwpmu/nf-fwpmu-fwpmfilterdeletebyid0"
+          },
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/fwpmu/nf-fwpmu-fwpmfilterdeletebykey0"
+          },
+          {
+            "ref": "https://github.com/netero1010/EDRSilencer/blob/main/EDRSilencer.c"
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "register network filter via WFP API",
+        "description": "host-interaction/network/traffic/filter",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: FwpmFilterAdd0"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: register network filter via WFP API\n    namespace: host-interaction/network/traffic/filter\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Impact::Data Manipulation::Transmitted Data Manipulation [T1565.002]\n    examples:\n      - 493167E85E45363D09495D0841C30648:0x404220\n  features:\n    - and:\n      - api: fwpkclnt.FwpmFilterAdd0\n"
+      },
+      {
+        "id": "10",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encode data using XOR",
+        "description": "data-manipulation/encoding/xor",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "tight loop",
+          "nzxor"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encode data using XOR\n    namespace: data-manipulation/encoding/xor\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: unsupported  # requires characteristic, Not features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Defense Evasion::Obfuscated Files or Information::Encoding-Standard Algorithm [E1027.m02]\n      - Data::Encode Data::XOR [C0026.002]\n    examples:\n      - 2D3EDC218A90F03089CC01715A9F047F:0x403D7E\n  features:\n    - and:\n      - characteristic: tight loop\n      - characteristic: nzxor\n      - not:\n        - description: filter for potential false positives\n        - or:\n          - or:\n            - description: unsigned bitwise negation operation (~i)\n            - number: 0xFFFFFFFF = bitwise negation for unsigned 32 bits\n            - number: 0xFFFFFFFFFFFFFFFF = bitwise negation for unsigned 64 bits\n          - or:\n            - description: signed bitwise negation operation (~i)\n            - number: 0x0FFFFFFF = bitwise negation for signed 32 bits\n            - number: 0x0FFFFFFFFFFFFFFF = bitwise negation for signed 64 bits\n          - or:\n            - description: Magic constants used in the implementation of strings functions.\n            # such as `strlen` and `strcat` in the Windows standard library:\n            # (((i - 0x81010101) ^ ~i) & 0x81010100)\n            ## 32 bits\n            - number: 0x7EFEFEFF = optimized string constant for 32 bits\n            - number: 0x81010101 = -0x81010101 = 0x7EFEFEFF\n            - number: 0x81010100 = 0x81010100 = ~0x7EFEFEFF\n            ## 64 bits\n            - number: 0x7EFEFEFEFEFEFEFF = optimized string constant for 64 bits\n            - number: 0x8101010101010101 = -0x8101010101010101 = 0x7EFEFEFEFEFEFEFF\n            - number: 0x8101010101010100 = 0x8101010101010100 = ~0x7EFEFEFEFEFEFEFF\n"
+      },
+      {
+        "id": "12",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "link function at runtime on Windows",
+        "description": "linking/runtime-linking",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: MmGetSystemRoutineAddress"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: link function at runtime on Windows\n    namespace: linking/runtime-linking\n    authors:\n      - moritz.raabe@mandiant.com\n      - mehunhoff@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n    att&ck:\n      - Execution::Shared Modules [T1129]\n    examples:\n      - 9324D1A8AE37A36AE560C37448C9705A:0x404130\n      - Practical Malware Analysis Lab 01-04.exe_:0x401350\n  features:\n    - and:\n      - os: windows\n      - or:\n        - api: kernel32.GetProcAddress\n        - api: ntdll.LdrGetProcedureAddress\n        - api: ntdll.LdrGetProcedureAddressEx\n        - api: ntdll.LdrGetProcedureAddressForCaller\n        - api: MmGetSystemRoutineAddress\n"
+      },
+      {
+        "id": "14",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "linked against ZLIB",
+        "description": "linking/static/zlib",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "match_data": [
+          "regex: /deflate .* Copyright/",
+          "regex: /inflate .* Copyright/"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: linked against ZLIB\n    namespace: linking/static/zlib\n    authors:\n      - william.ballenthin@mandiant.com\n    scopes:\n      static: file\n      dynamic: file\n    mbc:\n      - Data::Compression Library [C0060]\n    examples:\n      - 6cc148363200798a12091b97a17181a1\n  features:\n    - or:\n      - string: /deflate .* Copyright/\n      - string: /inflate .* Copyright/\n"
+      },
+      {
+        "id": "15",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "compute adler32 checksum",
+        "description": "data-manipulation/checksum/adler32",
+        "authors": [
+          "matthew.williams@mandiant.com"
+        ],
+        "match_data": [
+          "mnemonic: shl",
+          "mnemonic: imul",
+          "mnemonic: add"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: compute adler32 checksum\n    namespace: data-manipulation/checksum/adler32\n    authors:\n      - matthew.williams@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires operand[1].number, characteristic, mnemonic features\n    mbc:\n      - Data::Checksum::Adler [C0032.005]\n    references:\n      - https://en.wikipedia.org/wiki/Adler-32\n    examples:\n      - 42E81CC1145BA3C1936A6CF9B8DA0CCD:0x10001000\n  features:\n    - and:\n      - basic block:\n        - and:\n          - instruction:\n            - mnemonic: shr\n            - operand[1].number: 0xF\n\n          - number: 0x80078071\n          - mnemonic: mul\n\n          - instruction:\n            - mnemonic: imul\n            - or:\n              - number: 0xFFFF000F = -65521\n              - number: 0xFFF1 = 65521\n          - or:\n            - mnemonic: add\n            - mnemonic: sub\n        # Examples:\n        # The sequence below performs mod 65521 using the example 262089 % 65521 = 5:\n        # mov     eax, 80078071h  ; ecx = 262089 (0x3FFC9)\n        # mul     ecx             ; 0x3FFC9 * 0x80078071 = 0x20002802767B9\n        #                         ; edx = 0x20002\n        # shr     edx, 0Fh        ; edx = 0x2002 >> 0xF = 4\n        # imul    edx, 0FFFF000Fh ; edx = 4 * -65521 (0xFFFF000F) = -262084 = 0xFFFC003C (-0x3FFC4)\n        # add     ecx, edx        ; ecx = 0x3FFC9 + -0x3FFC4 = 5\n\n        # A variation of the above was observed in a deobfuscated MAZE sample (hash not available):           \n        # mov     eax, ebx          ; eax = ebx = 262089 (0x3FFC9)\n        # mov     esi, 80078071h\n        # mul     esi               ; 0x3FFC9 * 0x80078071 = 0x20002802767B9\n        #                           ; edx = 0x20002\n        # shr     edx, 0Fh          ; edx = 0x2002 >> 0xF = 4\n        # imul    eax, edx, 0FFF1h  ; eax = 4 * 65521 (0xFFF1) = 262084 (3FFC4)\n        # sub     ebx, eax          ; ebx = 0x3FFC9 - 0x3FFC4 = 5\n      - instruction:\n        - mnemonic: shl\n        - number: 0x10\n      - count(characteristic(tight loop)): 2 or more\n",
+        "refs": [
+          {
+            "ref": "https://en.wikipedia.org/wiki/Adler-32"
+          }
+        ]
+      },
+      {
+        "id": "static_pe_pdbpath",
+        "name": "static_pe_pdbpath",
+        "description": "The PE file contains a PDB path",
+        "match_data": [
+          "e:\\ecbuilds\\bld50747\\src\\netshimbuild\\netshim\\jnprna\\driver\\jnprna\\jnprns\\objfre_wlh_amd64\\amd64\\jnprns.pdb"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "pe_writable_executable_section",
+        "name": "pe_writable_executable_section",
+        "description": "A PE section has both write and execute permissions (W+X), indicating a self-modifying stub or in-place unpacker",
+        "match_data": [
+          "INIT"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "packer_unknown_pe_section_name",
+        "name": "packer_unknown_pe_section_name",
+        "description": "The binary contains an unknown PE section name indicative of packing",
+        "match_data": [
+          "PAGE",
+          "INIT"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "contains_pe_overlay",
+        "name": "contains_pe_overlay",
+        "description": "The PE file contains an overlay",
+        "match_data": [
+          "Contains overlay at offset 0x00079a00 with size: 9016 bytes"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1129",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "link many functions at runtime",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "5"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encrypt data using RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "T1565.002",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "delete network filter via WFP API",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "8"
+          }
+        ]
+      },
+      {
+        "id": "T1562.004",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "delete network filter via WFP API",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "8"
+          }
+        ]
+      },
+      {
+        "id": "T1565.002",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "register network filter via WFP API",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "9"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encode data using XOR",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "10"
+          }
+        ]
+      },
+      {
+        "id": "T1129",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "link function at runtime on Windows",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "12"
+          }
+        ]
+      },
+      {
+        "id": "T1071",
+        "severity": "IMPACT_SEVERITY_LOW",
+        "signature_description": "The PE file contains an overlay",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "contains_pe_overlay"
+          }
+        ]
+      },
+      {
+        "id": "T1071",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "The PE file contains a PDB path",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "static_pe_pdbpath"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_LOW",
+        "signature_description": "The binary contains an unknown PE section name indicative of packing",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "packer_unknown_pe_section_name"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_LOW",
+        "signature_description": "A PE section has both write and execute permissions (W+X), indicating a self-modifying stub or in-place unpacker",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "pe_writable_executable_section"
+          }
+        ]
+      },
+      {
+        "id": "T1027.002",
+        "severity": "IMPACT_SEVERITY_LOW",
+        "signature_description": "The binary contains an unknown PE section name indicative of packing",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "packer_unknown_pe_section_name"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "OBFUSCATED"
+    ],
+    "mbc": [
+      {
+        "id": "B0001.025",
+        "objective": "Anti-Behavioral Analysis",
+        "behavior": "Debugger Detection",
+        "method": "Software Breakpoints",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0029.002",
+        "objective": "Cryptography",
+        "behavior": "Cryptographic Hash",
+        "method": "SHA1",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4"
+          }
+        ]
+      },
+      {
+        "id": "C0027.009",
+        "objective": "Cryptography",
+        "behavior": "Encrypt Data",
+        "method": "RC4",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "C0021.004",
+        "objective": "Cryptography",
+        "behavior": "Generate Pseudo-random Sequence",
+        "method": "RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "E1027.m02",
+        "objective": "Defense Evasion",
+        "behavior": "Obfuscated Files or Information",
+        "method": "Encoding-Standard Algorithm",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "10"
+          }
+        ]
+      },
+      {
+        "id": "C0026.002",
+        "objective": "Data",
+        "behavior": "Encode Data",
+        "method": "XOR",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "10"
+          }
+        ]
+      },
+      {
+        "id": "C0060",
+        "objective": "Data",
+        "behavior": "Compression Library",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "14"
+          }
+        ]
+      },
+      {
+        "id": "C0032.005",
+        "objective": "Data",
+        "behavior": "Checksum",
+        "method": "Adler",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "15"
+          }
+        ]
+      },
+      {
+        "id": "OC0006"
+      },
+      {
+        "id": "C0002"
+      },
+      {
+        "id": "OB0013"
+      },
+      {
+        "id": "B0002"
+      },
+      {
+        "id": "OB0001"
+      },
+      {
+        "id": "OB0002"
+      },
+      {
+        "id": "OB0006"
+      },
+      {
+        "id": "F0001"
+      },
+      {
+        "id": "C0005.001"
+      }
+    ],
+    "attack_techniques": {
+      "T1129": [
+        {
+          "severity": "INFO",
+          "description": "link many functions at runtime",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "5"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "link function at runtime on Windows",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "12"
+            }
+          ]
+        }
+      ],
+      "T1027": [
+        {
+          "severity": "INFO",
+          "description": "encrypt data using RC4 PRGA",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "encode data using XOR",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "severity": "LOW",
+          "description": "The binary contains an unknown PE section name indicative of packing",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "packer_unknown_pe_section_name"
+            }
+          ]
+        },
+        {
+          "severity": "LOW",
+          "description": "A PE section has both write and execute permissions (W+X), indicating a self-modifying stub or in-place unpacker",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "pe_writable_executable_section"
+            }
+          ]
+        }
+      ],
+      "T1565.002": [
+        {
+          "severity": "INFO",
+          "description": "delete network filter via WFP API",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "register network filter via WFP API",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "9"
+            }
+          ]
+        }
+      ],
+      "T1562.004": [
+        {
+          "severity": "INFO",
+          "description": "delete network filter via WFP API",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "T1071": [
+        {
+          "severity": "LOW",
+          "description": "The PE file contains an overlay",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "contains_pe_overlay"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "The PE file contains a PDB path",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "static_pe_pdbpath"
+            }
+          ]
+        }
+      ],
+      "T1027.002": [
+        {
+          "severity": "LOW",
+          "description": "The binary contains an unknown PE section name indicative of packing",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "packer_unknown_pe_section_name"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -64,6 +64,11 @@ if ($mf.totals.PSObject.Properties["GtotalBehaviour"] -and $mf.totals.StaticDime
     $Mtotal = [double]$mf.totals.MtotalBehaviour
     $Gtotal = [double]$mf.totals.GtotalBehaviour
 }
+# Newer builds rate the signature dims against files that can carry a signature.
+if ($mf.totals.PSObject.Properties["GtotalSignable"] -and $mf.totals.SignableDimensions -contains $Dimension) {
+    $Mtotal = [double]$mf.totals.MtotalSignable
+    $Gtotal = [double]$mf.totals.GtotalSignable
+}
 if ($Mtotal -le 0 -or $Gtotal -le 0) { Write-Error "Manifest totals unusable (M=$Mtotal G=$Gtotal)."; return }
 $usage = $null
 if ($mf.dimension_meta.PSObject.Properties[$Dimension]) { $usage = $mf.dimension_meta.$Dimension.usage }

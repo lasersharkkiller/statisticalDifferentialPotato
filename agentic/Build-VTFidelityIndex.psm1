@@ -224,7 +224,18 @@ function Build-VTFidelityIndex {
     # behaviours look rare in goodware and inflated their risk.
     $script:_vtfi_MtotalBeh = 0
     $script:_vtfi_GtotalBeh = 0
-    # Dims read from the main report; these keep the all-files totals.
+    # Files that can carry a code signature at all. Rating signatures against ALL
+    # files made a valid signature look malicious once most of the goodware corpus
+    # was HTML, text and ELF, which are never signed.
+    $script:_vtfi_MtotalSign = 0
+    $script:_vtfi_GtotalSign = 0
+    $script:_vtfi_certUnknown = [System.Collections.Generic.Dictionary[string,int]]::new()
+    $script:_vtfi_signDims  = @("cert-status","cert-publisher")
+    $script:_vtfi_signTypes = [System.Collections.Generic.HashSet[string]]::new(
+        [string[]]@('peexe','pedll','pesys','neexe','msi','msp','msix','appx','cab','cat','macho'),
+        [System.StringComparer]::OrdinalIgnoreCase)
+    # Dims read from the main report; these keep the all-files totals, except
+    # signDims, which are rated against signable files only.
     $script:_vtfi_staticDims = @("cert-status","cert-publisher","vt-tag","sigma-rule","yara-rule")
     $script:_vtfi_GoodwareSubcorpora = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)  # cat -> file count
 
@@ -334,9 +345,9 @@ function Build-VTFidelityIndex {
     # -----------------------------------------------------------------------
     # Cert-status classifier (per signoff decision tree).
     # Input: $attr.signature_info from VT-main JSON (may be $null).
-    # Output: one of SignedVerified | SelfSigned | Unsigned | SignedExpired |
+    # Output: Undetermined (not counted) or one of SignedVerified | SelfSigned | Unsigned | SignedExpired |
     #         SignedRevoked | InvalidSignature | CatalogSigned
-    # Samples without main JSON contribute Unsigned.
+    # Only signable files are counted; samples without main JSON are skipped.
     # -----------------------------------------------------------------------
     function Get-CertStatus {
         param($SignatureInfo)
@@ -345,18 +356,28 @@ function Build-VTFidelityIndex {
         $sigs     = $SignatureInfo.signers
         $subj     = "$($SignatureInfo.subject)"
         $issuer   = "$($SignatureInfo.issuer)"
+        # VT's failure texts contain words such as "trusted" and "validity", so match
+        # the failures first and accept a signature only on an exact "Signed"/"Valid".
+        $selfSigned = ($subj -and $issuer -and ($subj.Trim() -eq $issuer.Trim()))
         if ($verified -match '(?i)revoked') { return "SignedRevoked" }
-        if ($verified -match '(?i)expired') { return "SignedExpired" }
-        if ($verified -match '(?i)invalid|bad|tampered|broken') { return "InvalidSignature" }
+        if ($verified -match '(?i)expired|not within its validity period') { return "SignedExpired" }
+        if ($verified -match '(?i)not trusted|untrusted|could not be built') {
+            if ($selfSigned) { return "SelfSigned" }
+            return "InvalidSignature"
+        }
+        if ($verified -match '(?i)did not verify|(cannot|could not) be verified|not valid|invalid|malformed|not formatted correctly|not a cryptographic|\bbad\b|tampered|broken') { return "InvalidSignature" }
         if ($verified -match '(?i)catalog') { return "CatalogSigned" }
-        if ($verified -match '(?i)signed|valid|trusted') {
-            if ($subj -and $issuer -and ($subj.Trim() -eq $issuer.Trim())) { return "SelfSigned" }
+        if ($verified.Trim() -match '(?i)^(signed|valid|trusted)$') {
+            if ($selfSigned) { return "SelfSigned" }
             return "SignedVerified"
         }
         if (-not $verified -and -not $sigs -and -not $subj) { return "Unsigned" }
-        if ($subj -and $issuer -and ($subj.Trim() -eq $issuer.Trim())) { return "SelfSigned" }
-        if ($subj -or $sigs) { return "SignedVerified" }
-        return "Unsigned"
+        # Neither proven good nor bad (e.g. "MissingPlist" on Mac files, or signers
+        # without a status): not counted, but listed in the build log.
+        $txt = if ($verified) { $verified } else { '(signers but no status)' }
+        $n = 0; [void]$script:_vtfi_certUnknown.TryGetValue($txt, [ref]$n)
+        $script:_vtfi_certUnknown[$txt] = $n + 1
+        return "Undetermined"
     }
 
     function Get-CertPublisher {
@@ -809,11 +830,14 @@ function Build-VTFidelityIndex {
                     if ($attr.meaningful_name)            { $legitName = "$($attr.meaningful_name)" }
                     elseif ($attr.names -and $attr.names.Count -gt 0) { $legitName = "$($attr.names[0])" }
 
-                    # cert-status / cert-publisher dims (every sample with main JSON)
+                    # cert-status / cert-publisher dims (signable files only; see signTypes)
                     if (-not $certStatus) { $certStatus = "Unsigned" }
-                    Update-Index -Value $certStatus -Dimension "cert-status" -IsMalicious $isMalicious -LegitName $legitName
-                    if ($certPub) {
-                        Update-Index -Value $certPub -Dimension "cert-publisher" -IsMalicious $isMalicious -LegitName $legitName
+                    if ($certStatus -ne "Undetermined" -and ($attr.pe_info -or ($attr.type_tag -and $script:_vtfi_signTypes.Contains("$($attr.type_tag)")))) {
+                        if ($isMalicious) { $script:_vtfi_MtotalSign++ } else { $script:_vtfi_GtotalSign++ }
+                        Update-Index -Value $certStatus -Dimension "cert-status" -IsMalicious $isMalicious -LegitName $legitName
+                        if ($certPub) {
+                            Update-Index -Value $certPub -Dimension "cert-publisher" -IsMalicious $isMalicious -LegitName $legitName
+                        }
                     }
 
                     # vt-tag (enrichment-only). Canonicalize to lowercase per
@@ -857,10 +881,8 @@ function Build-VTFidelityIndex {
                             Update-ProcBaseline -Name $pn -FullPath $legitName -IsMalicious $false -Signer $legitSigner
                         }
                     }
-                } else {
-                    # No main JSON -> contribute Unsigned cert-status
-                    Update-Index -Value "Unsigned" -Dimension "cert-status" -IsMalicious $isMalicious -LegitName ""
                 }
+                # No main JSON -> the file type is unknown, so it says nothing about signatures.
 
                 # ----- network -----
                 # IP: canonicalize via [System.Net.IPAddress] so IPv6 short/long
@@ -1256,7 +1278,7 @@ function Build-VTFidelityIndex {
                         $pbSkipped++
                     }
                 }
-                Write-Host "  [Alt-A] process-baseline pb-lookup loaded: $($script:_vtfi_pbLookup.Count) entries with G>0 (kappa=$PBPriorKappa, skipped=$pbSkipped)" -ForegroundColor DarkGreen
+                Write-Host "  [Alt-A] process-baseline pb-lookup loaded: $($script:_vtfi_pbLookup.get_Count()) entries with G>0 (kappa=$PBPriorKappa, skipped=$pbSkipped)" -ForegroundColor DarkGreen
                 if ($pbSkipped -gt 0) {
                     Write-Warning "[Alt-A] Skipped $pbSkipped malformed process-baseline rows during pb-lookup build."
                 }
@@ -1274,6 +1296,9 @@ function Build-VTFidelityIndex {
     $Gtotal = [int]$script:_vtfi_Gtotal
     $MtotalBeh = [int]$script:_vtfi_MtotalBeh
     $GtotalBeh = [int]$script:_vtfi_GtotalBeh
+    $MtotalSign = [int]$script:_vtfi_MtotalSign
+    foreach ($e in $script:_vtfi_certUnknown.GetEnumerator()) { Write-Host "  [cert] status not counted: '$($e.Key)' in $($e.Value) files" -ForegroundColor DarkYellow }
+    $GtotalSign = [int]$script:_vtfi_GtotalSign
 
     # DEGENERATE CORPUS GUARD: Gtotal=0 means no goodware was scanned, so every
     # entry has G=0, there is nothing to discriminate against, and RiskScore would
@@ -1302,8 +1327,9 @@ function Build-VTFidelityIndex {
         $p95 = if ($script:_vtfi_dimMeta.ContainsKey($dim)) { [double]$script:_vtfi_dimMeta[$dim].P95Total } else { 1.0 }
         # Sandbox-derived dims are rated against files that have behaviour data.
         $isStatic = $script:_vtfi_staticDims -contains $dim
-        $dimM = if ($isStatic) { $Mtotal } else { $MtotalBeh }
-        $dimG = if ($isStatic) { $Gtotal } else { $GtotalBeh }
+        $isSign   = $script:_vtfi_signDims -contains $dim
+        $dimM = if ($isSign) { $MtotalSign } elseif ($isStatic) { $Mtotal } else { $MtotalBeh }
+        $dimG = if ($isSign) { $GtotalSign } elseif ($isStatic) { $Gtotal } else { $GtotalBeh }
         $scores = Get-ArtifactScores -M $mc -G $gc -L $legit.Count -Mtotal $dimM -Gtotal $dimG -P95Total $p95
 
         # Preserve legacy S (bit-identical to legacy formula)
@@ -1336,7 +1362,7 @@ function Build-VTFidelityIndex {
         # verdict weight. $vp stays 0.
         $cap = if ($script:_vtfi_maxVP.ContainsKey($dim)) { [int]$script:_vtfi_maxVP[$dim] } else { 15 }
         $vp = 0
-        if ((($mc + $gc) -ge 5) -and (-not $degenerate)) {
+        if ((($mc + $gc) -ge 5) -and (-not $degenerate) -and $dimG -gt 0) {
             $vpRaw = (($scores.RiskScore - 0.5) * 40.0 + [Math]::Max(0.0, $scores.PMI) * 20.0) * $scores.Confidence
             $vp = [int][Math]::Round($vpRaw, [MidpointRounding]::AwayFromZero)
             if ($vp -lt 0)    { $vp = 0 }
@@ -1442,7 +1468,7 @@ function Build-VTFidelityIndex {
         $fpath = Join-Path $BaselineRoot $fname
         $bucket = if ($perDim.ContainsKey($dim)) { $perDim[$dim] } else { @{} }
         ([PSCustomObject]$bucket) | ConvertTo-Json -Depth 20 -Compress | Set-Content -Path $fpath -Encoding UTF8
-        $entryCount = $bucket.Keys.Count
+        $entryCount = $bucket.get_Count()
         if ($entryCount -eq 0) { $blockingZero += $dim }
         $median = if ($script:_vtfi_dimMeta.ContainsKey($dim)) { [int]$script:_vtfi_dimMeta[$dim].MedianTotal } else { 0 }
         $p95v   = if ($script:_vtfi_dimMeta.ContainsKey($dim)) { [int]$script:_vtfi_dimMeta[$dim].P95Total } else { 1 }
@@ -1489,7 +1515,7 @@ function Build-VTFidelityIndex {
     # (or hitting a degenerate corpus) changes what RiskScore MEANS, so a prior
     # calibration PASS taken against the old definition must not be preserved.
     $riskDef = if ($script:_vtfi_effectSize) { 'sig_x_es' } else { 'sig_only' }
-    $sigInput = "Mtotal:$Mtotal,Gtotal:$Gtotal,MtotalBeh:$MtotalBeh,GtotalBeh:$GtotalBeh,risk:$riskDef,degen:$([int][bool]$degenerate)," + ($dimSigParts -join ',')
+    $sigInput = "Mtotal:$Mtotal,Gtotal:$Gtotal,MtotalBeh:$MtotalBeh,GtotalBeh:$GtotalBeh,MtotalSign:$MtotalSign,GtotalSign:$GtotalSign,risk:$riskDef,degen:$([int][bool]$degenerate)," + ($dimSigParts -join ',')
     $sha256   = [System.Security.Cryptography.SHA256]::Create()
     try {
         $sigBytes = [System.Text.Encoding]::UTF8.GetBytes($sigInput)
@@ -1521,6 +1547,9 @@ function Build-VTFidelityIndex {
             Gtotal              = $Gtotal
             MtotalBehaviour     = $MtotalBeh   # denominators for sandbox-derived dims
             GtotalBehaviour     = $GtotalBeh
+            MtotalSignable      = $MtotalSign  # denominators for cert-status / cert-publisher
+            GtotalSignable      = $GtotalSign
+            SignableDimensions  = $script:_vtfi_signDims
             StaticDimensions    = $script:_vtfi_staticDims
             FilesProcessed      = $totalProcessed
             GoodwareSubcorpora  = [PSCustomObject]$script:_vtfi_GoodwareSubcorpora
@@ -1531,6 +1560,9 @@ function Build-VTFidelityIndex {
             Gtotal              = $Gtotal
             MtotalBehaviour     = $MtotalBeh   # denominators for sandbox-derived dims
             GtotalBehaviour     = $GtotalBeh
+            MtotalSignable      = $MtotalSign  # denominators for cert-status / cert-publisher
+            GtotalSignable      = $GtotalSign
+            SignableDimensions  = $script:_vtfi_signDims
             StaticDimensions    = $script:_vtfi_staticDims
             FilesProcessed      = $totalProcessed
             GoodwareSubcorpora  = [PSCustomObject]$script:_vtfi_GoodwareSubcorpora
@@ -1669,8 +1701,8 @@ function Build-VTFidelityIndex {
     # abort with enough diagnostic state to root-cause it (procG.Count,
     # procM.Count, Gtotal, Mtotal). Existing tracked baseline is preserved.
     $procOutFile = Join-Path $BaselineRoot "process-baseline.json"
-    $procGCount = $script:_vtfi_procG.Count
-    $procMCount = $script:_vtfi_procM.Count
+    $procGCount = $script:_vtfi_procG.get_Count()
+    $procMCount = $script:_vtfi_procM.get_Count()
     Write-Host "`n  Building process baseline from $procGCount known-good process names..." -ForegroundColor DarkCyan
     if ($procGCount -eq 0 -and $Gtotal -gt 0) {
         Write-Warning ("process-baseline emit aborted: _vtfi_procG.Count=0 but Gtotal=$Gtotal " +
@@ -1680,7 +1712,9 @@ function Build-VTFidelityIndex {
         throw "process-baseline emit invariant violated: procG empty despite Gtotal>0. Refusing to overwrite $procOutFile."
     }
     $procOut = @{}
-    foreach ($pn in $script:_vtfi_procG.Keys) {
+    # These tables are keyed by data: .Keys/.Count return the ENTRY when a sample
+    # contains a process called "keys" or "count", so use the get_ methods.
+    foreach ($pn in $script:_vtfi_procG.get_Keys()) {
         $gVal = [int]($script:_vtfi_procG[$pn])
         if ($gVal -eq 0) { continue }
         $signers = @($script:_vtfi_procSigners[$pn] -split '\|' | Where-Object { $_ })
@@ -1692,9 +1726,12 @@ function Build-VTFidelityIndex {
             D = $dirs
         }
     }
+    if ($procOut.get_Count() -eq 0 -and $procGCount -gt 0) {
+        throw "process-baseline emit invariant violated: 0 entries built from $procGCount process names. Refusing to overwrite $procOutFile."
+    }
     ([PSCustomObject]$procOut) | ConvertTo-Json -Depth 4 -Compress | Set-Content -Path $procOutFile -Encoding UTF8
-    Write-Host "    process-baseline.json written ($([Math]::Round((Get-Item $procOutFile).Length / 1MB, 2)) MB, $($procOut.Count) entries)" -ForegroundColor Green
-    Write-Host "    [Scrub] Dropped $($script:_vtfi_scrubDropped) sandbox-artifact paths across $($script:_vtfi_scrubProcs.Count) distinct process names during build" -ForegroundColor DarkYellow
+    Write-Host "    process-baseline.json written ($([Math]::Round((Get-Item $procOutFile).Length / 1MB, 2)) MB, $($procOut.get_Count()) entries)" -ForegroundColor Green
+    Write-Host "    [Scrub] Dropped $($script:_vtfi_scrubDropped) sandbox-artifact paths across $($script:_vtfi_scrubProcs.get_Count()) distinct process names during build" -ForegroundColor DarkYellow
 
     # -----------------------------------------------------------------------
     # Final report
@@ -1716,7 +1753,7 @@ function Build-VTFidelityIndex {
     Write-Host "    Unique-to-malware (U)        : $uniqueCount"
     Write-Host "    Rare              (R)        : $rareCount"
     if ($script:_vtfi_pbLookup) {
-        Write-Host "    Alt-A Unique (U_AltA)        : $altAUniqueCount    (kappa=$PBPriorKappa, pb-entries=$($script:_vtfi_pbLookup.Count))" -ForegroundColor DarkGreen
+        Write-Host "    Alt-A Unique (U_AltA)        : $altAUniqueCount    (kappa=$PBPriorKappa, pb-entries=$($script:_vtfi_pbLookup.get_Count()))" -ForegroundColor DarkGreen
         Write-Host "    Alt-A Rare   (R_AltA)        : $altARareCount" -ForegroundColor DarkGreen
     }
     Write-Host "    Build time                   : $([Math]::Round($elapsed.TotalMinutes, 1)) minutes"
@@ -1730,7 +1767,7 @@ function Build-VTFidelityIndex {
     # Distinguishes 'Alt-A ran with 0 FPs' from 'Alt-A silently disabled by a
     # failed pb-load' - both would emit AltAEnabled=true otherwise.
     $altAPBLoaded  = ($null -ne $script:_vtfi_pbLookup)
-    $altAPBEntries = if ($altAPBLoaded) { $script:_vtfi_pbLookup.Count } else { 0 }
+    $altAPBEntries = if ($altAPBLoaded) { $script:_vtfi_pbLookup.get_Count() } else { 0 }
 
     # Clean up module-scope working variables
     $script:_vtfi_mal = $null; $script:_vtfi_good = $null; $script:_vtfi_legit = $null
@@ -1753,7 +1790,7 @@ function Build-VTFidelityIndex {
         SchemaVersion  = 2
         ManifestPath   = $manifestPath
         FlatIndexPath  = $outFile
-        Entries        = $flatOut.Count
+        Entries        = $flatOut.get_Count()
         Dimensions     = $indicesMeta.Count
         UniqueCount    = $uniqueCount
         RareCount      = $rareCount

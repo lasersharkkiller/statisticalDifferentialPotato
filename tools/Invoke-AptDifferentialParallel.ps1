@@ -78,15 +78,43 @@ Write-Host ("  report stores: {0}" -f $stores.Count)
 
 $jobs = [System.Collections.Generic.List[object]]::new()
 $unmapped = [System.Collections.Generic.List[string]]::new()
-foreach ($c in (Get-ChildItem (Join-Path $Repo 'apt\APTs') -Recurse -Filter '*_Master_Intel.csv' -ErrorAction SilentlyContinue)) {
-    $actor = Split-Path $c.DirectoryName -Leaf
+# One job per FOLDER, not per list. The analyser writes its results next to the
+# input CSV, so a folder with two *_Master_Intel.csv lists (oilrig, MuddyWater) used
+# to run twice and the second run overwrote the first. Such lists are combined.
+$combined = Join-Path $LogDir 'combined'
+if (Test-Path $combined) { Remove-Item -LiteralPath $combined -Recurse -Force }
+$lists = Get-ChildItem (Join-Path $Repo 'apt\APTs') -Recurse -Filter '*_Master_Intel.csv' -ErrorAction SilentlyContinue
+foreach ($g in ($lists | Group-Object DirectoryName)) {
+    $dir   = $g.Name
+    $actor = Split-Path $dir -Leaf
     if (-not $stores.ContainsKey($actor)) { $unmapped.Add($actor); continue }
-    if ($OnlyMissingElf -and (Test-Path (Join-Path $c.DirectoryName 'TargetedElfDifferentialAnalysis.json'))) { continue }
+    if ($OnlyMissingElf -and (Test-Path (Join-Path $dir 'TargetedElfDifferentialAnalysis.json'))) { continue }
+    $csv = $g.Group[0].FullName
     $rows = 0
-    try { $rows = @(Import-Csv $c.FullName).Count } catch {}
+    if ($g.Count -eq 1) {
+        try { $rows = @(Import-Csv -LiteralPath $csv).Count } catch {}
+    } else {
+        # Same IOC in both lists: keep the row with the newest date.
+        $byIoc = [ordered]@{}
+        foreach ($c in ($g.Group | Sort-Object Name)) {
+            foreach ($r in (Import-Csv -LiteralPath $c.FullName)) {
+                if (-not $r.IOCValue) { continue }
+                $k = "$($r.IOCType)|$($r.IOCValue)".ToLowerInvariant()
+                if (-not $byIoc.Contains($k) -or "$($r.Date)" -gt "$($byIoc[$k].Date)") { $byIoc[$k] = $r }
+            }
+        }
+        $all = @($byIoc.get_Values()); $rows = $all.Count
+        if ($rows -ge 1) {
+            $cdir = Join-Path $combined ("{0:D2}-{1}" -f ($jobs.Count + 1), $actor)
+            New-Item -ItemType Directory -Path $cdir -Force | Out-Null
+            $csv = Join-Path $cdir 'combined.csv'
+            $all | Select-Object Date, Source, Actor, IOCType, IOCValue, Context, Link | Export-Csv -LiteralPath $csv -NoTypeInformation
+            Write-Host ("  {0}: {1} lists combined into {2:N0} rows" -f $actor, $g.Count, $rows) -ForegroundColor DarkYellow
+        }
+    }
     if ($rows -lt 1) { continue }     # nothing to analyse
     $jobs.Add([pscustomobject]@{
-        Actor = $actor; Csv = $c.FullName; Rows = $rows
+        Actor = $actor; Csv = $csv; OutDir = $dir; Rows = $rows
         Main  = $stores[$actor].Main;  Beh = $stores[$actor].Beh
     })
 }
@@ -129,7 +157,14 @@ foreach ($j in (Import-Csv $JobFile)) {
             -BehaviorsStoragePath $j.Beh `
             -MinDetections $MinDetections `
             -Enterprise:$Enterprise -EnterpriseSecretName $EnterpriseSecretName -EnterpriseMinDelayMs $EnterpriseMinDelayMs
-        $elf = Join-Path (Split-Path $j.Csv -Parent) 'TargetedElfDifferentialAnalysis.json'
+        # Combined lists are analysed in the log folder; move the results to the actor.
+        $src = Split-Path $j.Csv -Parent
+        if ($src -ne $j.OutDir) {
+            $res = @(Get-ChildItem -LiteralPath $src -File | Where-Object { $_.Name -like 'Targeted*DifferentialAnalysis.json' -or $_.Name -eq 'Targeted_Analysis_Map.csv' })
+            if (-not $res.Count) { throw 'the combined run produced no results' }
+            $res | Copy-Item -Destination $j.OutDir -Force -ErrorAction Stop
+        }
+        $elf = Join-Path $j.OutDir 'TargetedElfDifferentialAnalysis.json'
         Write-Host ("  [DONE] {0} in {1:N1} min (ELF file: {2})" -f $j.Actor, ((Get-Date)-$t0).TotalMinutes, (Test-Path $elf))
     } catch {
         Write-Host ("  [FAIL] {0}: {1}" -f $j.Actor, $_.Exception.Message)
@@ -142,7 +177,7 @@ $procs = @()
 foreach ($w in ($plan.Keys | Sort-Object)) {
     if (-not $plan[$w].Count) { continue }
     $jf = Join-Path $LogDir ("job{0}.csv" -f $w)
-    $plan[$w] | Select-Object Actor, Csv, Rows, Main, Beh | Export-Csv -LiteralPath $jf -NoTypeInformation
+    $plan[$w] | Select-Object Actor, Csv, OutDir, Rows, Main, Beh | Export-Csv -LiteralPath $jf -NoTypeInformation
     $log = Join-Path $LogDir ("aptworker{0}.log" -f $w)
     $wargs = @('-NoProfile','-File',$workerScript,'-Repo',$Repo,'-JobFile',$jf,'-MinDetections',$MinDetections,
                '-EnterpriseSecretName',$EnterpriseSecretName,'-EnterpriseMinDelayMs',$EnterpriseMinDelayMs)

@@ -110,11 +110,13 @@ Build-VTFidelityIndex `
     [-SkipPhase2]                         # unit-test convenience
 ```
 
-### First build — expect `Gtotal=0` until goodware is populated
+### Goodware corpus & the degenerate-corpus guard
 
-**Critical.** The Phase 1 scanner reads `<BaselineRoot>\VirusTotal-behaviors\{malicious, SignedVerified, unsignedWin, unsignedLinux, unverified, drivers}\*.json`. Fresh checkouts ship the five goodware buckets **empty** — behavioral goodware currently lives under `NSRL/`, `localBaseline/`, `apt-master-intel/` which the current builder does **not** scan. Consequence: shipped `fidelity-manifest.json` has `Mtotal=19629, Gtotal=0`. Every entry gets `G=0`, `G_eff=0`, PMI collapses toward -1 (mutex example: PMI=-0.999). The scoring interpretation "positive PMI = enriched in malicious" only holds once `Gtotal > 0`.
+The Phase 1 scanner reads malicious behaviors from `<BaselineRoot>\VirusTotal-behaviors\{malicious, SignedVerified, unsignedWin, unsignedLinux, unverified, drivers}\*.json` **and** goodware behaviors from the goodware buckets `NSRL/`, `OT/`, `localBaseline/`, `apt-master-intel/`, `endpoints/`, `NextGenNSRL/` under the same root (scanned recursively). A populated reference checkout therefore yields a non-zero goodware total — the current baseline (built 2026-12-25) ships `Mtotal=20075, Gtotal=1137313` (goodware subcorpora: OT 784954, apt-master-intel 138237, NextGenNSRL 99583, endpoints 69222, NSRL 35031, localBaseline 10286). Of those, 16735 malicious and 237659 goodware files have behavior data.
 
-To get valid v2 scores you must either populate `VirusTotal-behaviors/{SignedVerified,unsignedWin,unsignedLinux,unverified,drivers}/` manually (menu `1a` per-OS continue, or manual drops of `<hash>.json`) or move NSRL/localBaseline behaviors into those buckets before `1d`. The RiskScore is well-defined at `Gtotal=0` (falls back to `G_eff = G`) but PMI is not.
+> Historical note: an earlier builder did **not** scan `NSRL/OT/localBaseline/apt-master-intel`, so fresh checkouts shipped `Gtotal=0`, every entry got `G=0`, and PMI collapsed toward −1. That is fixed — the goodware buckets are now scanned recursively.
+
+**Degenerate-corpus guard.** If a build still ends with `Gtotal=0` (goodware buckets genuinely empty), there is nothing to discriminate against and RiskScore would saturate every feature. The builder now refuses to emit a verdict-bearing index in that state: it zeros every `VerdictPoints`, emits `PMI=null`, sets `scoring.degenerate_corpus=true`, and **forces `scoring.calibration_passed=false`** with a loud warning. Consumers MUST refuse the verdict path when `degenerate_corpus` is true. To get valid scores, populate the goodware buckets (menu `1a` per-OS continue, manual `<hash>.json` drops, or move `NSRL/localBaseline` behaviors into place) before `1d`.
 
 ### Inputs (READ-ONLY)
 
@@ -126,8 +128,8 @@ The VT corpus is never mutated.
 
 ### Outputs (all under `<BaselineRoot>`)
 
-- `fidelity-manifest.json` — corpus totals, dim metadata, scoring params, calibration state, `build_signature` (SHA-256 over Mtotal/Gtotal/entry counts).
-- `fidelity-<dim>.json` (x18) — each dim is a hashtable keyed by canonical value; every entry has `M, G, S, U, R, L, RiskScore, Confidence, PMI, Score100, Dimension, VerdictPoints`.
+- `fidelity-manifest.json` — corpus totals, dim metadata, scoring params, calibration state, `build_signature` (SHA-256 over Mtotal/Gtotal/entry counts **and the risk definition** — `risk:sig_x_es|sig_only` + `degen:0|1` — so flipping effect-size weighting or hitting a degenerate corpus invalidates a stale calibration PASS). The `scoring` block also carries `risk_definition`, `effect_size_weighting`, and `degenerate_corpus`.
+- `fidelity-<dim>.json` (x18) — each dim is a hashtable keyed by canonical value; every entry has `M, G, S, U, R, L, RiskScore, Significance, EffectSize, Confidence, PMI, Score100, Dimension, VerdictPoints`.
 - `fidelity-index.json` — legacy flat compat shim, cross-dim keyed by bare value.
 - `process-baseline.json` — process-name → `{G, M, S:[signers], D:[dirs]}`.
 
@@ -205,7 +207,7 @@ The 13 dimensions live in the shared CatMap inside `maliciousDifferential.psm1` 
 
 ## The scoring model
 
-Every fidelity-index entry gets four scalar scores derived from `M` (malicious count) and `G` (goodware count) plus corpus totals `Mtotal, Gtotal`.
+Every fidelity-index entry gets a set of scalar scores derived from `M` (malicious count) and `G` (goodware count) plus corpus totals `Mtotal, Gtotal`: the verdict-bearing `RiskScore` (and its `Score100` rescale), its two factors `Significance` and `EffectSize`, `PMI`, `Confidence`, and `VerdictPoints`.
 
 ### Formulas
 
@@ -216,13 +218,40 @@ G_eff = G · (Mtotal / Gtotal)     if Gtotal > 0
 G_eff = G                          if Gtotal = 0   (RiskScore stays well-defined; PMI does not)
 ```
 
-**RiskScore** ∈ `[0, 1]` — regularized incomplete beta, Beta-Binomial posterior (prior = Beta(1,1)):
+**Which totals apply.** In every formula in this section, `Mtotal` and `Gtotal` mean the files that could have shown the feature. The manifest's `totals` block holds each pair:
+
+| Dimensions | Totals used |
+|---|---|
+| `cert-status`, `cert-publisher` | `MtotalSignable`, `GtotalSignable` (files that can carry a signature) |
+| `vt-tag`, `sigma-rule`, `yara-rule` | `Mtotal`, `Gtotal` (all files) |
+| All others | `MtotalBehaviour`, `GtotalBehaviour` (files with sandbox behavior data) |
+
+*Known limitation:* the behavior totals do not separate Linux from Windows files. Linux goodware therefore makes Windows-only behavior look slightly rarer than it is, and some common techniques (e.g. **T1059**) carry 1 to 3 verdict points instead of 0.
+
+**Significance** ∈ `[0, 1]` — regularized incomplete beta, Beta-Binomial posterior (prior = Beta(1,1)):
 
 ```
-RiskScore = 1 − I_{0.5}(M + 1, G_eff + 1)
+Significance = 1 − I_{0.5}(M + 1, G_eff + 1)
 ```
 
-Interpretation: probability that the malicious-conditional rate exceeds the goodware-conditional rate.
+Interpretation: probability that the malicious-conditional rate exceeds the goodware-conditional rate. This is a *significance* test — at this corpus size it saturates to ≈1.0 for almost any real enrichment, so it is **not** the verdict score on its own (see RiskScore).
+
+**EffectSize** ∈ `[0, 1]` — malicious attributable fraction from the corpus-normalized lift:
+
+```
+lift = mal_rate / good_rate               (same smoothed rates as PMI, below)
+EffectSize = 0                 if lift ≤ 1        (not enriched vs goodware)
+EffectSize = 1 − 1/lift        if lift > 1        (→1 as lift→∞, i.e. never in goodware)
+```
+
+**RiskScore** ∈ `[0, 1]` — **the verdict-bearing score** = significance gated by effect size:
+
+```
+RiskScore = Significance × EffectSize      (default; scoring.effect_size_weighting = true)
+RiskScore = Significance                   (legacy, via -NoEffectSizeWeighting)
+```
+
+This fixes RiskScore saturation: a feature that is statistically significant (`Significance≈1`) but barely lifted — e.g. MITRE **T1082** at `M=12722/G=138490`, lift ≈1.30×, present in ~58% of goodware with behavior data — now scores `RiskScore≈0.23` (`Score100=23`) instead of the former `1.0`/`100`. Malware-exclusive indicators (`G=0`, lift→∞, `EffectSize→1`) still score ≈100. Entries retain raw `Significance` and `EffectSize` for provenance.
 
 **PMI** ∈ `[−1, +1]` — bounded pointwise mutual information (Jeffreys smoothing +0.5/+1, log2, dampened by tanh):
 
@@ -232,7 +261,7 @@ good_rate = (G + 0.5) / (Gtotal + 1)
 PMI = tanh( (log2(mal_rate) − log2(good_rate)) / 3 )
 ```
 
-Positive = enriched in malicious; negative = enriched in goodware. *Only meaningful when `Gtotal > 0`.*
+Positive = enriched in malicious; negative = enriched in goodware. *Only meaningful when `Gtotal > 0`; emitted as `null` when `Gtotal = 0` (degenerate corpus).*
 
 **Confidence** ∈ `[0, 1]` — log-scaled evidence count, normalized to the dimension's p95:
 
@@ -242,7 +271,7 @@ Confidence = min(1, log10(M + G + 1) / log10(p95_total[dim] + 1))
 
 Prevents a single-hit indicator from claiming the same certainty as one seen 10,000 times.
 
-**Score100** is `RiskScore` rescaled to `[0, 100]` for UI/dashboard consumption. **VerdictPoints** is dimension-gated per `dimension_gates` in the manifest.
+**Score100** is `RiskScore` (the effect-size-aware verdict score) rescaled to `[0, 100]` for UI/dashboard consumption — so the `U`/`R` grades it drives now require real effect size, not just significance. **VerdictPoints** is derived from `RiskScore`, `PMI` and `Confidence`, dimension-capped per `dimension_gates` in the manifest, zeroed below `(M+G)=5`, and zeroed entirely under a degenerate corpus.
 
 ### Field semantics + gates
 

@@ -1,0 +1,639 @@
+{
+  "data": {
+    "ids_alerts": [
+      {
+        "rule_msg": "(tcp) experimental TCP options found",
+        "rule_category": "protocol-command-decode",
+        "rule_id": "116:58",
+        "alert_severity": "low",
+        "rule_source": "Snort registered user ruleset",
+        "alert_context": {
+          "src_ip": "8.8.4.4",
+          "src_port": 53
+        },
+        "rule_url": "https://www.snort.org/downloads/#rule-downloads",
+        "rule_raw": "alert ( gid:116; sid:58; rev:2; msg:\"(tcp) experimental TCP options found\"; metadata: policy max-detect-ips drop, rule-type decode; classtype:protocol-command-decode;)"
+      }
+    ],
+    "verdicts": [
+      "CLEAN"
+    ],
+    "processes_created": [
+      "xterm -hold -e sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+      "sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+      "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+      "/bin/gzip",
+      "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service"
+    ],
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get file attributes",
+        "description": "host-interaction/file-system/meta",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: stat"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get file attributes\n    namespace: host-interaction/file-system/meta\n    authors:\n      - michael.hunhoff@mandiant.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - File System::Get File Attributes [C0049]\n    examples:\n      - 03B236B23B1EC37C663527C1F53AF3FE:0x180019824\n      - B5F85C26D7AA5A1FB4AF5821B6B5AB9B:0x4028B6\n      - B5F85C26D7AA5A1FB4AF5821B6B5AB9B:0x4029E0\n  features:\n    - or:\n      - api: kernel32.GetFileAttributes\n      - api: ZwQueryDirectoryFile\n      - api: ZwQueryInformationFile\n      - api: NtQueryDirectoryFile\n      - api: NtQueryInformationFile\n      - api: System.IO.File::GetAttributes\n      - api: System.IO.File::GetCreationTime\n      - api: System.IO.File::GetCreationTimeUtc\n      - api: System.IO.File::GetLastAccessTime\n      - api: System.IO.File::GetLastAccessTimeUtc\n      - api: System.IO.File::GetLastWriteTime\n      - api: System.IO.File::GetLastWriteTimeUtc\n      - property/read: System.IO.FileSystemInfo::Attributes\n      - api: stat\n      - api: fstat\n      - api: lstat\n      - api: fstatat\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "mehunhoff@google.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: exit"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process\n    namespace: host-interaction/process/terminate\n    authors:\n      - moritz.raabe@mandiant.com\n      - mehunhoff@google.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - C91887D861D9BD4A5872249B641BC9F9:0x401A77\n      - 9B7CCAA2AE6A5B96E3110EBCBC4311F6:0x10010307\n  features:\n    - or:\n      - api: System.Diagnostics.Process::Kill\n      - api: System.Diagnostics.Process::WaitForExit\n      - api: System.Diagnostics.Process::WaitForExitAsync\n      - api: System.Environment::Exit\n      - api: System.Windows.Forms.Application::Exit\n      - api: exit\n      - api: Exit\n      - api: RstrtMgr.RmShutdown\n      - and:\n        - os: linux\n        - api: exit_group\n      - and:\n        - optional:\n          - match: open process\n        - or:\n          - api: kernel32.TerminateProcess\n          - api: ntdll.NtTerminateProcess\n          - api: kernel32.ExitProcess\n          - api: ZwTerminateProcess\n"
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "read file on Linux",
+        "description": "host-interaction/file-system/read",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: fopen",
+          "api: fgets",
+          "create or open file"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: read file on Linux\n    namespace: host-interaction/file-system/read\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - File System::Read File [C0051]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x4059AD\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - optional:\n        - match: create or open file\n      - or:\n        - api: fgetc\n        - api: fgets\n        - api: getc\n        - api: getchar\n        - api: read\n        - api: getline\n        - api: getdelim\n        - api: fgetwc\n        - api: getwc\n        - api: fscanf\n        - api: vfscanf\n        - api: fread\n"
+      },
+      {
+        "id": "4",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get password database entry on Linux",
+        "description": "host-interaction/session",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "jonathanlepore@google.com"
+        ],
+        "match_data": [
+          "api: getpwuid"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get password database entry on Linux\n    namespace: host-interaction/session\n    authors:\n      - michael.hunhoff@mandiant.com\n      - jonathanlepore@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: getpwuid\n        - api: getpwuid_r\n        - api: getpwnam\n        - api: getpwnam_r\n        - api: getpwent\n        - api: fgetpwent\n        - api: getpwent_r\n        - api: fgetpwent_r\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current user on Linux",
+        "description": "host-interaction/session",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: getpwuid"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current user on Linux\n    namespace: host-interaction/session\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Owner/User Discovery [T1033]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: geteuid\n        - api: getpwuid\n        - api: getlogin\n        - api: getlogin_r\n        - api: cuserid\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write file on Linux",
+        "description": "host-interaction/file-system/write",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: fwrite"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write file on Linux\n    namespace: host-interaction/file-system/write\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n    mbc:\n      - File System::Writes File [C0052]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x401E14\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: fputc\n        - api: fputs\n        - api: putc\n        - api: write\n        - api: fputwc\n        - api: putwc\n        - api: fputws\n        - api: fwrite\n        - api: putwchar\n        - api: dprintf\n        - api: vdprintf\n        - api: fprintf\n        - api: vfprintf\n"
+      },
+      {
+        "id": "reads_files",
+        "name": "reads_files",
+        "description": "Reads files from disk",
+        "match_data": [
+          "{\"ReadFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "writes_files",
+        "name": "writes_files",
+        "description": "Writes to files on disk",
+        "match_data": [
+          "{\"WriteFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "4048",
+        "description": "Standard error indicates that libraries are missing. Please install them for potentially better results.",
+        "match_data": [
+          "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin: error while loading shared libraries: libcgroup.so.3: cannot open shared object file: No such file or directory"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "2075",
+        "description": "Executes commands using a shell command-line interpreter",
+        "match_data": [
+          "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4032",
+        "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "match_data": [
+          "/usr/bin/systemctl -> systemctl kill -s HUP rsyslog.service"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "clean1.linBIN@0/0@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4013",
+        "description": "Sample has stripped symbol table",
+        "match_data": [
+          "no"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5000",
+        "description": "Non-zero exit code suggests an error during the execution. Lookup the error code for hints.",
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "text_highlighted": [
+      "",
+      "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin: error while loading shared libraries: libcgroup.so.3: cannot open shared object file: No such file or directory"
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells",
+      "/lib/glibc-hwcaps/x86-64-v4/libcgroup.so.3",
+      "/lib/glibc-hwcaps/x86-64-v3/libcgroup.so.3",
+      "/lib/glibc-hwcaps/x86-64-v2/libcgroup.so.3",
+      "/lib/tls/haswell/avx512_1/x86_64/libcgroup.so.3",
+      "/lib/tls/haswell/avx512_1/libcgroup.so.3",
+      "/lib/tls/haswell/x86_64/libcgroup.so.3",
+      "/lib/tls/haswell/libcgroup.so.3",
+      "/lib/tls/avx512_1/x86_64/libcgroup.so.3",
+      "/lib/tls/avx512_1/libcgroup.so.3",
+      "/lib/tls/x86_64/libcgroup.so.3",
+      "/lib/tls/libcgroup.so.3",
+      "/lib/haswell/avx512_1/x86_64/libcgroup.so.3",
+      "/lib/haswell/avx512_1/libcgroup.so.3",
+      "/lib/haswell/x86_64/libcgroup.so.3",
+      "/lib/haswell/libcgroup.so.3",
+      "/lib/avx512_1/x86_64/libcgroup.so.3",
+      "/lib/avx512_1/libcgroup.so.3",
+      "/lib/x86_64/libcgroup.so.3",
+      "/lib/libcgroup.so.3",
+      "/usr/lib/glibc-hwcaps/x86-64-v4/libcgroup.so.3",
+      "/usr/lib/glibc-hwcaps/x86-64-v3/libcgroup.so.3",
+      "/usr/lib/glibc-hwcaps/x86-64-v2/libcgroup.so.3",
+      "/usr/lib/tls/haswell/avx512_1/x86_64/libcgroup.so.3",
+      "/usr/lib/tls/haswell/avx512_1/libcgroup.so.3",
+      "/usr/lib/tls/haswell/x86_64/libcgroup.so.3",
+      "/usr/lib/tls/haswell/libcgroup.so.3",
+      "/usr/lib/tls/avx512_1/x86_64/libcgroup.so.3",
+      "/usr/lib/tls/avx512_1/libcgroup.so.3",
+      "/usr/lib/tls/x86_64/libcgroup.so.3",
+      "/usr/lib/tls/libcgroup.so.3",
+      "/usr/lib/haswell/avx512_1/x86_64/libcgroup.so.3",
+      "/usr/lib/haswell/avx512_1/libcgroup.so.3",
+      "/usr/lib/haswell/x86_64/libcgroup.so.3",
+      "/usr/lib/haswell/libcgroup.so.3",
+      "/usr/lib/avx512_1/x86_64/libcgroup.so.3",
+      "/usr/lib/avx512_1/libcgroup.so.3",
+      "/usr/lib/x86_64/libcgroup.so.3",
+      "/usr/lib/libcgroup.so.3",
+      "/proc/1/environ",
+      "/proc/1/sched",
+      "/proc/cmdline",
+      "/proc/filesystems",
+      "/proc/self/stat",
+      "/proc/sys/kernel/osrelease",
+      "/run/systemd/container",
+      "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+    ],
+    "command_executions": [
+      "/bin/gzip",
+      "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "systemctl kill -s HUP rsyslog.service"
+    ],
+    "processes_list": [
+      {
+        "process_id": "2356",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin"
+      },
+      {
+        "process_id": "2357",
+        "parent_process_id": "2356",
+        "name": "sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "parent_name": "xterm -hold -e sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "ancestor_names": [
+          "xterm -hold -e sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin"
+        ]
+      },
+      {
+        "process_id": "2358",
+        "parent_process_id": "2357",
+        "name": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "parent_name": "sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "ancestor_names": [
+          "sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+          "xterm -hold -e sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin"
+        ]
+      },
+      {
+        "process_id": "3496",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3497",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+      },
+      {
+        "process_id": "3538",
+        "name": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "files_opened": [
+          "/lib/haswell/libcgroup.so.3",
+          "/lib/haswell/x86_64/libcgroup.so.3",
+          "/lib/tls/haswell/libcgroup.so.3",
+          "/lib/tls/haswell/x86_64/libcgroup.so.3",
+          "/lib/tls/libcgroup.so.3",
+          "/lib/tls/x86_64/libcgroup.so.3",
+          "/usr/lib/haswell/libcgroup.so.3",
+          "/usr/lib/haswell/x86_64/libcgroup.so.3",
+          "/usr/lib/libcgroup.so.3",
+          "/usr/lib/tls/haswell/libcgroup.so.3",
+          "/usr/lib/tls/haswell/x86_64/libcgroup.so.3",
+          "/usr/lib/tls/libcgroup.so.3",
+          "/usr/lib/tls/x86_64/libcgroup.so.3"
+        ]
+      },
+      {
+        "process_id": "3498",
+        "parent_process_id": "3497",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "parent_name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "ancestor_names": [
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      },
+      {
+        "process_id": "3499",
+        "parent_process_id": "3498",
+        "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+        "files_opened": [
+          "/proc/1/environ",
+          "/proc/1/sched",
+          "/proc/cmdline",
+          "/proc/filesystems",
+          "/proc/self/stat",
+          "/proc/sys/kernel/osrelease",
+          "/run/systemd/container",
+          "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+        ],
+        "parent_name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "ancestor_names": [
+          "/usr/lib/rsyslog/rsyslog-rotate",
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0049",
+        "objective": "File System",
+        "behavior": "Get File Attributes",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0051",
+        "objective": "File System",
+        "behavior": "Read File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "C0052",
+        "objective": "File System",
+        "behavior": "Writes File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "OC0006"
+      },
+      {
+        "id": "C0002"
+      }
+    ],
+    "verdict_confidence": 99,
+    "ja3_digests": [
+      "473cd7cb9faa642487833865d516e578"
+    ],
+    "ip_traffic": [
+      {
+        "destination_ip": "185.125.190.109",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      }
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0"
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1033",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get current user on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "T1064",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes commands using a shell command-line interpreter",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2075"
+          }
+        ]
+      },
+      {
+        "id": "T1543.002",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4032"
+          }
+        ]
+      },
+      {
+        "id": "T1027.008",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Sample has stripped symbol table",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4013"
+          }
+        ]
+      }
+    ],
+    "memory_dumps": [
+      {
+        "file_name": "2356.dmp",
+        "process": "/usr/bin/xterm",
+        "size": "14659",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2353.dmp",
+        "size": "1091",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "3538.1.00007ffde5dcf000.00007ffde5dd0000.r-x.sdmp",
+        "process": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "size": "4096",
+        "base_address": "140728459919360",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007f92f33e8000.00007f92f33e9000.rw-.sdmp",
+        "process": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "size": "4096",
+        "base_address": "140269122916352",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00005629da0fd000.00005629da0ff000.r-x.sdmp",
+        "process": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "size": "8192",
+        "base_address": "94737752125440",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007ffde5da8000.00007ffde5dc9000.rw-.sdmp",
+        "process": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "size": "135168",
+        "base_address": "140728459890688",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00005629da100000.00005629da102000.rw-.sdmp",
+        "process": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "size": "8192",
+        "base_address": "94737752137728",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      }
+    ],
+    "dns_lookups": [
+      {
+        "hostname": "api.snapcraft.io",
+        "resolved_ips": [
+          "185.125.190.109",
+          "185.125.190.106",
+          "185.125.190.110",
+          "185.125.190.108",
+          "185.125.190.105",
+          "185.125.190.107"
+        ]
+      }
+    ],
+    "processes_tree": [
+      {
+        "process_id": "2356",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "children": [
+          {
+            "process_id": "2357",
+            "name": "sh -c /tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+            "children": [
+              {
+                "process_id": "2358",
+                "name": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3496",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3497",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "children": [
+          {
+            "process_id": "3498",
+            "name": "/usr/lib/rsyslog/rsyslog-rotate",
+            "children": [
+              {
+                "process_id": "3499",
+                "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+                "files_opened": [
+                  "/proc/1/environ",
+                  "/proc/1/sched",
+                  "/proc/cmdline",
+                  "/proc/filesystems",
+                  "/proc/self/stat",
+                  "/proc/sys/kernel/osrelease",
+                  "/run/systemd/container",
+                  "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3538",
+        "name": "/tmp/vtsm-ed38c2842b0a48e18737eee233e2e25c.bin",
+        "files_opened": [
+          "/lib/haswell/libcgroup.so.3",
+          "/lib/haswell/x86_64/libcgroup.so.3",
+          "/lib/tls/haswell/libcgroup.so.3",
+          "/lib/tls/haswell/x86_64/libcgroup.so.3",
+          "/lib/tls/libcgroup.so.3",
+          "/lib/tls/x86_64/libcgroup.so.3",
+          "/usr/lib/haswell/libcgroup.so.3",
+          "/usr/lib/haswell/x86_64/libcgroup.so.3",
+          "/usr/lib/libcgroup.so.3",
+          "/usr/lib/tls/haswell/libcgroup.so.3",
+          "/usr/lib/tls/haswell/x86_64/libcgroup.so.3",
+          "/usr/lib/tls/libcgroup.so.3",
+          "/usr/lib/tls/x86_64/libcgroup.so.3"
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1033": [
+        {
+          "severity": "INFO",
+          "description": "get current user on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "T1064": [
+        {
+          "severity": "INFO",
+          "description": "Executes commands using a shell command-line interpreter",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2075"
+            }
+          ]
+        }
+      ],
+      "T1543.002": [
+        {
+          "severity": "INFO",
+          "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4032"
+            }
+          ]
+        }
+      ],
+      "T1027.008": [
+        {
+          "severity": "INFO",
+          "description": "Sample has stripped symbol table",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4013"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

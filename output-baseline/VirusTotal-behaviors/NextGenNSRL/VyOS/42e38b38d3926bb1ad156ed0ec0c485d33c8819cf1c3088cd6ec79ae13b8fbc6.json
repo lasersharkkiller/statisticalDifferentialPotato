@@ -1,0 +1,82 @@
+{
+  "data": {
+    "mbc": [
+      {
+        "id": "C0017",
+        "objective": "Process",
+        "behavior": "Create Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "create process on Linux"
+          }
+        ]
+      },
+      {
+        "id": "C0052",
+        "objective": "File System",
+        "behavior": "Writes File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "write file on Linux"
+          }
+        ]
+      }
+    ],
+    "signature_matches": [
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create process on Linux",
+        "description": "host-interaction/process/create",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create process on Linux\n    namespace: host-interaction/process/create\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Create Process [C0017]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x40236D\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: execve\n        - and:\n          - match: execute syscall\n          - arch: aarch64\n          - number: 0xdd = execve\n        - api: execl\n        - api: execlp\n        - api: execle\n        - api: execv\n        - api: execvp\n        - api: execvpe\n        - api: posix_spawn\n        - api: posix_spawnp\n        - api: popen\n        - api: fork\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current PID on Linux",
+        "description": "host-interaction/process",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current PID on Linux\n    namespace: host-interaction/process\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: getpid\n        - api: getppid\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "execute syscall",
+        "description": "anti-analysis : may be used to evade hooks or hinder analysis",
+        "authors": [
+          "@kulinacs",
+          "@mr-tz",
+          "mehunhoff@google.com",
+          "still@teamt5.org"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: execute syscall\n    namespace: anti-analysis\n    authors:\n      - \"@kulinacs\"\n      - \"@mr-tz\"\n      - mehunhoff@google.com\n      - still@teamt5.org\n    description: may be used to evade hooks or hinder analysis\n    scopes:\n      static: basic block\n      dynamic: unsupported  # requires mnemonic features\n    references:\n      - https://github.com/j00ru/windows-syscalls\n      - https://codemachine.com/articles/system_call_instructions.html\n      - https://www.felixcloutier.com/x86/sysenter\n  features:\n    - or:\n      - and:\n        - or:\n          - os: linux\n          - os: android\n        - api: syscall # https://man7.org/linux/man-pages/man2/syscall.2.html\n      - and:\n        - or:\n          - mnemonic: sysenter\n          - mnemonic: syscall\n          - instruction:\n            - mnemonic: int\n            - operand[0].number: 0x2e\n        - or:\n          - mnemonic: ret\n          - mnemonic: retn\n",
+        "refs": [
+          {
+            "ref": "https://github.com/j00ru/windows-syscalls"
+          },
+          {
+            "ref": "https://codemachine.com/articles/system_call_instructions.html"
+          },
+          {
+            "ref": "https://www.felixcloutier.com/x86/sysenter"
+          }
+        ]
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write file on Linux",
+        "description": "host-interaction/file-system/write",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write file on Linux\n    namespace: host-interaction/file-system/write\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: function\n      dynamic: thread\n    mbc:\n      - File System::Writes File [C0052]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x401E14\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: fputc\n        - api: fputs\n        - api: putc\n        - api: write\n        - api: fputwc\n        - api: putwc\n        - api: fputws\n        - api: fwrite\n        - api: putwchar\n        - api: dprintf\n        - api: vdprintf\n        - api: fprintf\n        - api: vfprintf\n      - optional:\n        - match: create or open file\n"
+      }
+    ]
+  }
+}

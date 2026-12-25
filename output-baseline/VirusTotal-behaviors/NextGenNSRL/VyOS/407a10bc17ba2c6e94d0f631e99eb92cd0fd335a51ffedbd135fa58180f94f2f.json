@@ -1,0 +1,764 @@
+{
+  "data": {
+    "mitre_attack_techniques": [
+      {
+        "id": "T1016",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get socket status",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "8"
+          }
+        ]
+      },
+      {
+        "id": "T1083",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "enumerate files on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "9"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "query environment variable",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "11"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "decode data using Base64 via dword translation table",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "14"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get kernel version",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "16"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encode data using Base64",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "17"
+          }
+        ]
+      },
+      {
+        "id": "T1033",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get current user on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "18"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encrypt data using RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "21"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get system information on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "22"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "reference Base64 string",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "23"
+          }
+        ]
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "convert IP address from string",
+        "description": "communication/ip",
+        "authors": [
+          "@mr-tz"
+        ],
+        "match_data": [
+          "api: inet_pton"
+        ],
+        "rule_src": "# generated using capa explorer for IDA Pro\nrule:\n  meta:\n    name: convert IP address from string\n    namespace: communication/ip\n    authors:\n      - \"@mr-tz\"\n    scopes:\n      static: basic block\n      dynamic: call\n    examples:\n      - 0796F1C1EA0A142FC1EB7109A44C86CB:0x405D20\n  features:\n    - and:\n      - api: inet_pton\n      - optional:\n        - or:\n          - number: 2 = AF_INET\n          - number: 23 = AF_INET6\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create process on Linux",
+        "description": "host-interaction/process/create",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: execv",
+          "api: fork"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create process on Linux\n    namespace: host-interaction/process/create\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Create Process [C0017]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x40236D\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: execve\n        - and:\n          - match: execute syscall\n          - arch: aarch64\n          - number: 0xdd = execve\n        - api: execl\n        - api: execlp\n        - api: execle\n        - api: execv\n        - api: execvp\n        - api: execvpe\n        - api: posix_spawn\n        - api: posix_spawnp\n        - api: popen\n        - api: fork\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "connect socket",
+        "description": "communication/socket : Detects socket connection attempts using common APIs or ConnectEx setup.",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "mrhafizfarhad@gmail.com"
+        ],
+        "match_data": [
+          "api: connect"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: connect socket\n    namespace: communication/socket\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - mrhafizfarhad@gmail.com\n    description: Detects socket connection attempts using common APIs or ConnectEx setup.\n    scopes:\n      static: basic block\n      dynamic: span of calls\n    examples:\n      - Practical Malware Analysis Lab 01-01.dll_:0x10001010\n  features:\n    - or:\n      - api: connect\n      - api: ws2_32.connect\n      - api: ws2_32.#4 = connect\n      - api: ws2_32.WSAConnect\n      - api: ws2_32.#33 = WSAConnect\n      - api: ConnectEx\n      - or:\n        - and:\n          # static\n          - basic block:\n            # candidate for GUID: WSAID_CONNECTEX/25a207b9-ddf3-4660-8ee9-76e58c74063e\n            - and:\n              - number: 0x25A207B9\n              - number: 0x4660DDF3\n              - number: 0xE576E98E\n              - number: 0x3E06748C\n          - basic block:\n            - and:\n              - or:\n                - api: ws2_32.WSAIoctl\n                - api: ws2_32.#60 = WSAIoctl\n              - number: 0xC8000006 = SIO_GET_EXTENSION_FUNCTION_POINTER\n          - basic block:\n            - and:\n              - or:\n                - api: setsockopt\n                - api: ws2_32.#21 = setsockopt\n              - number: 0xFFFF = SOL_SOCKET\n              - number: 0x7010 = SO_UPDATE_CONNECT_CONTEXT\n          # socket must be bound to ConnectEx\n          # https://gist.github.com/joeyadams/4158972\n          - or:\n            - api: bind\n            - api: ws2_32.#2 = bind\n        - and:\n          # dynamic\n          - call:\n            - and:\n              - or:\n                - api: ws2_32.WSAIoctl\n                - api: ws2_32.#60 = WSAIoctl\n              - number: 0xC8000006 = SIO_GET_EXTENSION_FUNCTION_POINTER\n          - call:\n            - and:\n              - or:\n                - api: setsockopt\n                - api: ws2_32.#21 = setsockopt\n              - number: 0xFFFF = SOL_SOCKET\n              - number: 0x7010 = SO_UPDATE_CONNECT_CONTEXT\n          # socket must be bound to ConnectEx\n          # https://gist.github.com/joeyadams/4158972\n          - or:\n            - api: bind\n            - api: ws2_32.#2 = bind\n"
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get file attributes",
+        "description": "host-interaction/file-system/meta",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: stat",
+          "api: fstat"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get file attributes\n    namespace: host-interaction/file-system/meta\n    authors:\n      - michael.hunhoff@mandiant.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - File System::Get File Attributes [C0049]\n    examples:\n      - 03B236B23B1EC37C663527C1F53AF3FE:0x180019824\n      - B5F85C26D7AA5A1FB4AF5821B6B5AB9B:0x4028B6\n      - B5F85C26D7AA5A1FB4AF5821B6B5AB9B:0x4029E0\n  features:\n    - or:\n      - api: kernel32.GetFileAttributes\n      - api: ZwQueryDirectoryFile\n      - api: ZwQueryInformationFile\n      - api: NtQueryDirectoryFile\n      - api: NtQueryInformationFile\n      - api: System.IO.File::GetAttributes\n      - api: System.IO.File::GetCreationTime\n      - api: System.IO.File::GetCreationTimeUtc\n      - api: System.IO.File::GetLastAccessTime\n      - api: System.IO.File::GetLastAccessTimeUtc\n      - api: System.IO.File::GetLastWriteTime\n      - api: System.IO.File::GetLastWriteTimeUtc\n      - property/read: System.IO.FileSystemInfo::Attributes\n      - api: stat\n      - api: fstat\n      - api: lstat\n      - api: fstatat\n"
+      },
+      {
+        "id": "5",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "read file on Linux",
+        "description": "host-interaction/file-system/read",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: open",
+          "api: read",
+          "create or open file"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: read file on Linux\n    namespace: host-interaction/file-system/read\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - File System::Read File [C0051]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x4059AD\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - optional:\n        - match: create or open file\n      - or:\n        - api: fgetc\n        - api: fgets\n        - api: getc\n        - api: getchar\n        - api: read\n        - api: getline\n        - api: getdelim\n        - api: fgetwc\n        - api: getwc\n        - api: fscanf\n        - api: vfscanf\n        - api: fread\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write file on Linux",
+        "description": "host-interaction/file-system/write",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: putc",
+          "api: write",
+          "api: fwrite"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write file on Linux\n    namespace: host-interaction/file-system/write\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n    mbc:\n      - File System::Writes File [C0052]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x401E14\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: fputc\n        - api: fputs\n        - api: putc\n        - api: write\n        - api: fputwc\n        - api: putwc\n        - api: fputws\n        - api: fwrite\n        - api: putwchar\n        - api: dprintf\n        - api: vdprintf\n        - api: fprintf\n        - api: vfprintf\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encrypt data using OpenSSL RSA",
+        "description": "data-manipulation/encryption/rsa",
+        "authors": [
+          "Ana06"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encrypt data using OpenSSL RSA\n    namespace: data-manipulation/encryption/rsa\n    authors:\n      - \"Ana06\"\n    scopes:\n      static: function\n      dynamic: unsupported  # requires bytes features\n    mbc:\n      - Cryptography::Encrypt Data::RSA [C0027.011]\n    references:\n      - https://github.com/openssl/openssl/blob/fdc5043d58900663b493147298e64f11353b35fe/crypto/objects/obj_dat.h\n  features:\n    - or:\n      - bytes: 2A 86 48 86 F7 0D 01 01 01 = RSA\n      - bytes: 2A 86 48 86 F7 0D 01 01 02 = RSA-MD2\n      - bytes: 2A 86 48 86 F7 0D 01 01 04 = RSA-MD5\n      - bytes: 2B 0E 03 02 0F = RSA-SHA\n      - bytes: 2A 86 48 86 F7 0D 01 01 05 = RSA-SHA1\n      - bytes: 2A 86 48 86 F7 0D 01 01 03 = RSA-MD4\n      - bytes: 2A 86 48 86 F7 0D 01 01 0B = RSA-SHA256\n      - bytes: 2A 86 48 86 F7 0D 01 01 0C = RSA-SHA384\n      - bytes: 2A 86 48 86 F7 0D 01 01 0D = RSA-SHA512\n      - bytes: 2A 86 48 86 F7 0D 01 01 0E = RSA-SHA224\n      - bytes: 2A 81 1C CF 55 01 83 78 = RSA-SM3\n      - bytes: 2A 86 48 86 F7 0D 01 01 0F = RSA-SHA512/224\n      - bytes: 2A 86 48 86 F7 0D 01 01 10 = RSA-SHA512/256\n      - bytes: 55 08 03 64 = RSA-MDC2\n      - bytes: 2B 24 03 03 01 02 = RSA-RIPEMD160\n      - bytes: 60 86 48 01 65 03 04 03 0D = RSA-SHA3-224\n      - bytes: 60 86 48 01 65 03 04 03 0E = RSA-SHA3-256\n      - bytes: 60 86 48 01 65 03 04 03 0F = RSA-SHA3-384\n      - bytes: 60 86 48 01 65 03 04 03 10 = RSA-SHA3-512\n",
+        "refs": [
+          {
+            "ref": "https://github.com/openssl/openssl/blob/fdc5043d58900663b493147298e64f11353b35fe/crypto/objects/obj_dat.h"
+          }
+        ]
+      },
+      {
+        "id": "8",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get socket status",
+        "description": "communication/socket",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: select"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get socket status\n    namespace: communication/socket\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Network Configuration Discovery [T1016]\n    mbc:\n      - Communication::Socket Communication::Get Socket Status [C0001.012]\n    examples:\n      - 6A352C3E55E8AE5ED39DC1BE7FB964B1:0x1000C1F0\n  features:\n    - or:\n      - api: ws2_32.select\n      - api: ws2_32.#18 = select\n"
+      },
+      {
+        "id": "9",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "enumerate files on Linux",
+        "description": "host-interaction/file-system/files/list",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "match_data": [
+          "api: opendir",
+          "api: readdir"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: enumerate files on Linux\n    namespace: host-interaction/file-system/files/list\n    authors:\n      - william.ballenthin@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::File and Directory Discovery [T1083]\n    mbc:\n      - Discovery::File and Directory Discovery [E1083]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - and:\n          - match: create or open file\n          - or:\n            - api: getdents\n            - api: getdents64\n        - and:\n          - api: opendir\n          - api: readdir\n"
+      },
+      {
+        "id": "10",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "move file",
+        "description": "host-interaction/file-system/move",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: rename"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: move file\n    namespace: host-interaction/file-system/move\n    authors:\n      - moritz.raabe@mandiant.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - File System::Move File [C0063]\n    examples:\n      - Practical Malware Analysis Lab 01-04.exe_:0x401350\n  features:\n    - or:\n      - api: kernel32.MoveFile\n      - api: kernel32.MoveFileEx\n      - api: MoveFileWithProgress\n      - api: MoveFileTransacted\n      - api: rename\n      - api: _wrename\n      - api: System.IO.FileInfo::MoveTo\n      - api: System.IO.File::Move\n      - basic block:\n        - and:\n          - number: 1 = FO_MOVE\n          - or:\n            - api: kernel32.SHFileOperation\n      - call:\n        - and:\n          - number: 1 = FO_MOVE\n          - api: kernel32.SHFileOperation\n"
+      },
+      {
+        "id": "11",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "query environment variable",
+        "description": "host-interaction/environment-variable",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "@_re_fox"
+        ],
+        "match_data": [
+          "api: getenv"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: query environment variable\n    namespace: host-interaction/environment-variable\n    authors:\n      - michael.hunhoff@mandiant.com\n      - \"@_re_fox\"\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    mbc:\n      - Discovery::System Information Discovery [E1082]\n    examples:\n      - Practical Malware Analysis Lab 14-02.exe_:0x401880\n      - 0761142efbda6c4b1e801223de723578:0x65483490\n  features:\n    - or:\n      - api: kernel32.GetEnvironmentVariable\n      - api: kernel32.GetEnvironmentStrings\n      - api: kernel32.ExpandEnvironmentStrings\n      - api: msvcr90.getenv\n      - api: msvcrt.getenv\n      - api: System.Environment::GetEnvironmentVariable\n      - api: System.Environment::GetEnvironmentVariables\n      - api: System.Environment::ExpandEnvironmentVariables\n"
+      },
+      {
+        "id": "12",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "delete file",
+        "description": "host-interaction/file-system/delete",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: remove"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: delete file\n    namespace: host-interaction/file-system/delete\n    authors:\n      - moritz.raabe@mandiant.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - File System::Delete File [C0047]\n    examples:\n      - 946A99F36A46D335DEC080D9A4371940:0x100015F0\n      # MoveFileEx\n      - 31600AD0D1A7EA615690DF111AE36C73:0x401A15\n      # NtDeleteFile\n      - 563653399B82CD443F120ECEFF836EA3678D4CF11D9B351BB737573C2D856299:0x140001E04\n  features:\n    - or:\n      - api: kernel32.DeleteFile\n      - api: DeleteFileTransacted\n      - api: NtDeleteFile\n      - api: ZwDeleteFile\n      - api: remove\n      - api: _wremove\n      - api: System.IO.File::Delete\n      - api: System.IO.FileSystemInfo::Delete\n      # static\n      - basic block:\n        - and:\n          - number: 3 = FO_DELETE\n          - or:\n            - api: kernel32.SHFileOperation\n      - basic block:\n        - and:\n          - number: 4 = MOVEFILE_DELAY_UNTIL_REBOOT\n          - number: 0 = NULL\n          - api: MoveFileEx\n      # dynamic\n      - call:\n        - and:\n          - number: 3 = FO_DELETE\n          - or:\n            - api: kernel32.SHFileOperation\n      - call:\n        - and:\n          - number: 4 = MOVEFILE_DELAY_UNTIL_REBOOT\n          - number: 0 = NULL\n          - api: MoveFileEx\n"
+      },
+      {
+        "id": "13",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current PID on Linux",
+        "description": "host-interaction/process",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: getpid"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current PID on Linux\n    namespace: host-interaction/process\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: getpid\n        - api: getppid\n"
+      },
+      {
+        "id": "14",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "decode data using Base64 via dword translation table",
+        "description": "data-manipulation/encoding/base64",
+        "authors": [
+          "gilbert.elliot@mandiant.com",
+          "sara.rincon@mandiant.com"
+        ],
+        "match_data": [
+          "mnemonic: sar",
+          "mnemonic: shr",
+          "mnemonic: shl"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: decode data using Base64 via dword translation table\n    namespace: data-manipulation/encoding/base64\n    authors:\n      - gilbert.elliot@mandiant.com\n      - sara.rincon@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires bytes, mnemonic features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Defense Evasion::Obfuscated Files or Information::Encoding-Standard Algorithm [E1027.m02]\n      - Data::Encode Data::Base64 [C0026.001]\n    examples:\n      - 9efa86b43b4367bcdc1591aee59bda25:0x10001000\n      - 09bf850be5da44a1c3629a1f62813a83:0x10001100\n  features:\n    - and:\n      - mnemonic: shl\n      - or:\n        - mnemonic: sar\n        - mnemonic: shr\n      - match: contain loop\n      - number: 2\n      - number: 3\n      - number: 4\n      - number: 6\n      - or:\n        - number: 0xF\n        - number: 0x3D\n        - number: 0x40\n      - or:\n        - bytes: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 3E 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF 3F 00 00 00 34 00 00 00 35 00 00 00 36 00 00 00 37 00 00 00 38 00 00 00 39 00 00 00 3A 00 00 00 3B 00 00 00 3C 00 00 00 3D 00 00 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF = hardcoded base64 translation table (first 64 of 256 dwords)\n        - bytes: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF 3E FF FF FF 3F 34 35 36 37 38 39 3A 3B 3C 3D FF FF FF FF FF FF FF 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 FF FF FF FF FF FF 1A 1B 1C 1D 1E 1F 20 21 22 23 24 25 26 27 28 29 2A 2B 2C 2D 2E 2F 30 31 32 33 FF FF FF FF FF = hardcoded base64 translation table\n        - bytes: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3E 00 00 00 3F 00 00 00 3E 00 00 00 3E 00 00 00 3F 00 00 00 34 00 00 00 35 00 00 00 36 00 00 00 37 00 00 00 38 00 00 00 39 00 00 00 3A 00 00 00 3B 00 00 00 3C 00 00 00 3D 00 00 00\n        - string: \"BBBBBBBBBB@BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB>BBB?456789:;<=BBBABBB\"\n"
+      },
+      {
+        "id": "15",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "delete file on Linux",
+        "description": "host-interaction/file-system/delete",
+        "authors": [
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: unlink"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: delete file on Linux\n    namespace: host-interaction/file-system/delete\n    authors:\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - File System::Delete File [C0047]\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: unlink\n        - api: unlinkat\n"
+      },
+      {
+        "id": "16",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get kernel version",
+        "description": "host-interaction/os/version",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: uname"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get kernel version\n    namespace: host-interaction/os/version\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - os: linux\n      - or:\n        - api: uname\n        - and:\n          - api: system\n          - string: \"uname\"\n"
+      },
+      {
+        "id": "17",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encode data using Base64",
+        "description": "data-manipulation/encoding/base64",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "anushka.virgaonkar@mandiant.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "mnemonic: shr",
+          "modulo 64",
+          "tight loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encode data using Base64\n    namespace: data-manipulation/encoding/base64\n    authors:\n      - moritz.raabe@mandiant.com\n      - anushka.virgaonkar@mandiant.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Defense Evasion::Obfuscated Files or Information::Encoding-Standard Algorithm [E1027.m02]\n      - Data::Encode Data::Base64 [C0026.001]\n    examples:\n      - BFB9B5391A13D0AFD787E87AB90F14F5:0x1314889C\n      - 074072B261FC27B65C72671F13510C05:0x100049B2\n      - 5DB2D2BE20D59AA0BE6709A6850F1775:0x18001CC30\n      - 08AC667C65D36D6542917655571E61C8:0x406EAA\n  features:\n    - or:\n      - and:\n        - mnemonic: shl\n        - mnemonic: shr\n        - number: 0x3F = modulo 64\n        - or:\n          - number: 0x3D = '='\n          - number: 0x3D3D = '=='\n        - match: contain loop\n        - optional:\n          - number: 2\n          - number: 3\n          - number: 4\n          - number: 6\n          - number: 0xF\n          - string: \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"\n      - api: System.Convert::ToBase64String\n      - api: System.Convert::ToBase64CharArray\n      - api: System.Convert::TryToBase64Chars\n"
+      },
+      {
+        "id": "18",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current user on Linux",
+        "description": "host-interaction/session",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: getpwuid"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current user on Linux\n    namespace: host-interaction/session\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Owner/User Discovery [T1033]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: geteuid\n        - api: getpwuid\n        - api: getlogin\n        - api: getlogin_r\n        - api: cuserid\n"
+      },
+      {
+        "id": "19",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get password database entry on Linux",
+        "description": "host-interaction/session",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "jonathanlepore@google.com"
+        ],
+        "match_data": [
+          "api: getpwuid",
+          "api: getpwnam"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get password database entry on Linux\n    namespace: host-interaction/session\n    authors:\n      - michael.hunhoff@mandiant.com\n      - jonathanlepore@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: getpwuid\n        - api: getpwuid_r\n        - api: getpwnam\n        - api: getpwnam_r\n        - api: getpwent\n        - api: fgetpwent\n        - api: getpwent_r\n        - api: fgetpwent_r\n"
+      },
+      {
+        "id": "21",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encrypt data using RC4 PRGA",
+        "description": "data-manipulation/encryption/rc4",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "contain loop",
+          "loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encrypt data using RC4 PRGA\n    namespace: data-manipulation/encryption/rc4\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires characteristic, mnemonic, basicblock features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Cryptography::Encrypt Data::RC4 [C0027.009]\n      - Cryptography::Generate Pseudo-random Sequence::RC4 PRGA [C0021.004]\n    examples:\n      - 34404A3FB9804977C6AB86CB991FB130:0x403DB0\n      - 34404A3FB9804977C6AB86CB991FB130:0x403E50\n      - 9324D1A8AE37A36AE560C37448C9705A:0x4049F0\n      - 73CE04892E5F39EC82B00C02FC04C70F:0x4064C6\n  features:\n    - and:\n      # TODO: maybe add characteristic for nzxor reg size\n      - count(characteristic(nzxor)): 1\n      - or:\n        - match: calculate modulo 256 via x86 assembly\n        # compiler may do this via zero-extended mov from 8-bit register\n        - count(mnemonic(movzx)): 4 or more\n      # should not call (many) functions\n      - count(characteristic(calls from)): (0, 4)\n      # should not be too simple or too complex (50 is picked by intuition)\n      - count(basic blocks): (4, 50)\n      - match: contain loop\n      - optional:\n        - or:\n          - number: 0xFF\n          - number: 0x100\n"
+      },
+      {
+        "id": "22",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get system information on Linux",
+        "description": "host-interaction/os/info",
+        "authors": [
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: sysconf"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get system information on Linux\n    namespace: host-interaction/os/info\n    authors:\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n  features:\n    - and:\n      - os: linux\n      - or:\n        - api: sysconf\n        - and:\n          - api: system\n          - string: \"lshw\"\n        - api: sysinfo\n"
+      },
+      {
+        "id": "23",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "reference Base64 string",
+        "description": "data-manipulation/encoding/base64",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "regex: /ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: reference Base64 string\n    namespace: data-manipulation/encoding/base64\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: file\n      dynamic: file\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Data::Encode Data::Base64 [C0026.001]\n      - Data::Check String [C0019]\n    examples:\n      - BFB9B5391A13D0AFD787E87AB90F14F5\n      - 074072B261FC27B65C72671F13510C05\n      - 5DB2D2BE20D59AA0BE6709A6850F1775\n  features:\n    - string: /ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\n"
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0017",
+        "objective": "Process",
+        "behavior": "Create Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0049",
+        "objective": "File System",
+        "behavior": "Get File Attributes",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "C0051",
+        "objective": "File System",
+        "behavior": "Read File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "5"
+          }
+        ]
+      },
+      {
+        "id": "C0052",
+        "objective": "File System",
+        "behavior": "Writes File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "C0027.011",
+        "objective": "Cryptography",
+        "behavior": "Encrypt Data",
+        "method": "RSA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "C0001.012",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Get Socket Status",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "8"
+          }
+        ]
+      },
+      {
+        "id": "E1083",
+        "objective": "Discovery",
+        "behavior": "File and Directory Discovery",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "9"
+          }
+        ]
+      },
+      {
+        "id": "C0063",
+        "objective": "File System",
+        "behavior": "Move File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "10"
+          }
+        ]
+      },
+      {
+        "id": "E1082",
+        "objective": "Discovery",
+        "behavior": "System Information Discovery",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "11"
+          }
+        ]
+      },
+      {
+        "id": "C0047",
+        "objective": "File System",
+        "behavior": "Delete File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "12"
+          }
+        ]
+      },
+      {
+        "id": "E1027.m02",
+        "objective": "Defense Evasion",
+        "behavior": "Obfuscated Files or Information",
+        "method": "Encoding-Standard Algorithm",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "14"
+          }
+        ]
+      },
+      {
+        "id": "C0026.001",
+        "objective": "Data",
+        "behavior": "Encode Data",
+        "method": "Base64",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "14"
+          }
+        ]
+      },
+      {
+        "id": "C0047",
+        "objective": "File System",
+        "behavior": "Delete File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "15"
+          }
+        ]
+      },
+      {
+        "id": "E1027.m02",
+        "objective": "Defense Evasion",
+        "behavior": "Obfuscated Files or Information",
+        "method": "Encoding-Standard Algorithm",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "17"
+          }
+        ]
+      },
+      {
+        "id": "C0026.001",
+        "objective": "Data",
+        "behavior": "Encode Data",
+        "method": "Base64",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "17"
+          }
+        ]
+      },
+      {
+        "id": "C0027.009",
+        "objective": "Cryptography",
+        "behavior": "Encrypt Data",
+        "method": "RC4",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "21"
+          }
+        ]
+      },
+      {
+        "id": "C0021.004",
+        "objective": "Cryptography",
+        "behavior": "Generate Pseudo-random Sequence",
+        "method": "RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "21"
+          }
+        ]
+      },
+      {
+        "id": "C0026.001",
+        "objective": "Data",
+        "behavior": "Encode Data",
+        "method": "Base64",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "23"
+          }
+        ]
+      },
+      {
+        "id": "C0019",
+        "objective": "Data",
+        "behavior": "Check String",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "23"
+          }
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1016": [
+        {
+          "severity": "INFO",
+          "description": "get socket status",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "T1083": [
+        {
+          "severity": "INFO",
+          "description": "enumerate files on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "9"
+            }
+          ]
+        }
+      ],
+      "T1082": [
+        {
+          "severity": "INFO",
+          "description": "query environment variable",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "11"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "get kernel version",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "16"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "get system information on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "22"
+            }
+          ]
+        }
+      ],
+      "T1027": [
+        {
+          "severity": "INFO",
+          "description": "decode data using Base64 via dword translation table",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "14"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "encode data using Base64",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "17"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "encrypt data using RC4 PRGA",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "21"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "reference Base64 string",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "23"
+            }
+          ]
+        }
+      ],
+      "T1033": [
+        {
+          "severity": "INFO",
+          "description": "get current user on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "18"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

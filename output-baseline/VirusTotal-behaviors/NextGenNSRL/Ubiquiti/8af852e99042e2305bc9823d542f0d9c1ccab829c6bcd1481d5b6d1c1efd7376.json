@@ -1,0 +1,567 @@
+{
+  "data": {
+    "verdict_confidence": 100,
+    "memory_dumps": [
+      {
+        "file_name": "2282.dmp",
+        "process": "/usr/bin/xterm",
+        "size": "14659",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2278.dmp",
+        "size": "10307",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2279.dmp",
+        "size": "1091",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "3563.1.00007f6c529e2000.00007f6c529e5000.rw-.sdmp",
+        "process": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "size": "12288",
+        "base_address": "140103219302400",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3563"
+      },
+      {
+        "file_name": "3563.1.00007fffec9c3000.00007fffec9c4000.r-x.sdmp",
+        "process": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "size": "4096",
+        "base_address": "140737163051008",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3563"
+      },
+      {
+        "file_name": "3563.1.00007fffec95f000.00007fffec980000.rw-.sdmp",
+        "process": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "size": "135168",
+        "base_address": "140737162772480",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3563"
+      },
+      {
+        "file_name": "3563.1.00007f6c52998000.00007f6c529d5000.r-x.sdmp",
+        "process": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "size": "249856",
+        "base_address": "140103219236864",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3563"
+      }
+    ],
+    "processes_tree": [
+      {
+        "process_id": "2282",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "children": [
+          {
+            "process_id": "2284",
+            "name": "sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+            "children": [
+              {
+                "process_id": "2285",
+                "name": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3563",
+        "name": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin"
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get kernel version",
+        "description": "host-interaction/os/version",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: uname"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get kernel version\n    namespace: host-interaction/os/version\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - os: linux\n      - or:\n        - api: uname\n        - and:\n          - api: system\n          - string: \"uname\"\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encode data using XOR",
+        "description": "data-manipulation/encoding/xor",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "nzxor",
+          "tight loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encode data using XOR\n    namespace: data-manipulation/encoding/xor\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: unsupported  # requires characteristic, Not features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Defense Evasion::Obfuscated Files or Information::Encoding-Standard Algorithm [E1027.m02]\n      - Data::Encode Data::XOR [C0026.002]\n    examples:\n      - 2D3EDC218A90F03089CC01715A9F047F:0x403D7E\n  features:\n    - and:\n      - characteristic: tight loop\n      - characteristic: nzxor\n      - not:\n        - description: filter for potential false positives\n        - or:\n          - or:\n            - description: unsigned bitwise negation operation (~i)\n            - number: 0xFFFFFFFF = bitwise negation for unsigned 32 bits\n            - number: 0xFFFFFFFFFFFFFFFF = bitwise negation for unsigned 64 bits\n          - or:\n            - description: signed bitwise negation operation (~i)\n            - number: 0x0FFFFFFF = bitwise negation for signed 32 bits\n            - number: 0x0FFFFFFFFFFFFFFF = bitwise negation for signed 64 bits\n          - or:\n            - description: Magic constants used in the implementation of strings functions.\n            # such as `strlen` and `strcat` in the Windows standard library:\n            # (((i - 0x81010101) ^ ~i) & 0x81010100)\n            ## 32 bits\n            - number: 0x7EFEFEFF = optimized string constant for 32 bits\n            - number: 0x81010101 = -0x81010101 = 0x7EFEFEFF\n            - number: 0x81010100 = 0x81010100 = ~0x7EFEFEFF\n            ## 64 bits\n            - number: 0x7EFEFEFEFEFEFEFF = optimized string constant for 64 bits\n            - number: 0x8101010101010101 = -0x8101010101010101 = 0x7EFEFEFEFEFEFEFF\n            - number: 0x8101010101010100 = 0x8101010101010100 = ~0x7EFEFEFEFEFEFEFF\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encrypt data using RC4 PRGA",
+        "description": "data-manipulation/encryption/rc4",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "contain loop",
+          "tight loop",
+          "loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encrypt data using RC4 PRGA\n    namespace: data-manipulation/encryption/rc4\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires characteristic, mnemonic, basicblock features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Cryptography::Encrypt Data::RC4 [C0027.009]\n      - Cryptography::Generate Pseudo-random Sequence::RC4 PRGA [C0021.004]\n    examples:\n      - 34404A3FB9804977C6AB86CB991FB130:0x403DB0\n      - 34404A3FB9804977C6AB86CB991FB130:0x403E50\n      - 9324D1A8AE37A36AE560C37448C9705A:0x4049F0\n      - 73CE04892E5F39EC82B00C02FC04C70F:0x4064C6\n  features:\n    - and:\n      # TODO: maybe add characteristic for nzxor reg size\n      - count(characteristic(nzxor)): 1\n      - or:\n        - match: calculate modulo 256 via x86 assembly\n        # compiler may do this via zero-extended mov from 8-bit register\n        - count(mnemonic(movzx)): 4 or more\n      # should not call (many) functions\n      - count(characteristic(calls from)): (0, 4)\n      # should not be too simple or too complex (50 is picked by intuition)\n      - count(basic blocks): (4, 50)\n      - match: contain loop\n      - optional:\n        - or:\n          - number: 0xFF\n          - number: 0x100\n"
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get system information on Linux",
+        "description": "host-interaction/os/info",
+        "authors": [
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: sysconf"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get system information on Linux\n    namespace: host-interaction/os/info\n    authors:\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n  features:\n    - and:\n      - os: linux\n      - or:\n        - api: sysconf\n        - and:\n          - api: system\n          - string: \"lshw\"\n        - api: sysinfo\n"
+      },
+      {
+        "id": "4",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "execute syscall",
+        "description": "anti-analysis : may be used to evade hooks or hinder analysis",
+        "authors": [
+          "@kulinacs",
+          "@mr-tz",
+          "mehunhoff@google.com",
+          "still@teamt5.org"
+        ],
+        "match_data": [
+          "api: syscall"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: execute syscall\n    namespace: anti-analysis\n    authors:\n      - \"@kulinacs\"\n      - \"@mr-tz\"\n      - mehunhoff@google.com\n      - still@teamt5.org\n    description: may be used to evade hooks or hinder analysis\n    scopes:\n      static: basic block\n      dynamic: unsupported  # requires mnemonic features\n    references:\n      - https://github.com/j00ru/windows-syscalls\n      - https://codemachine.com/articles/system_call_instructions.html\n      - https://www.felixcloutier.com/x86/sysenter\n  features:\n    - or:\n      - and:\n        - or:\n          - os: linux\n          - os: android\n        - api: syscall # https://man7.org/linux/man-pages/man2/syscall.2.html\n      - and:\n        - or:\n          - mnemonic: sysenter\n          - mnemonic: syscall\n          - instruction:\n            - mnemonic: int\n            - operand[0].number: 0x2e\n        - or:\n          - mnemonic: ret\n          - mnemonic: retn\n",
+        "refs": [
+          {
+            "ref": "https://github.com/j00ru/windows-syscalls"
+          },
+          {
+            "ref": "https://codemachine.com/articles/system_call_instructions.html"
+          },
+          {
+            "ref": "https://www.felixcloutier.com/x86/sysenter"
+          }
+        ]
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "read file on Linux",
+        "description": "host-interaction/file-system/read",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: read",
+          "api: fopen",
+          "create or open file"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: read file on Linux\n    namespace: host-interaction/file-system/read\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - File System::Read File [C0051]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x4059AD\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - optional:\n        - match: create or open file\n      - or:\n        - api: fgetc\n        - api: fgets\n        - api: getc\n        - api: getchar\n        - api: read\n        - api: getline\n        - api: getdelim\n        - api: fgetwc\n        - api: getwc\n        - api: fscanf\n        - api: vfscanf\n        - api: fread\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "link function at runtime on Linux",
+        "description": "linking/runtime-linking",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: dlsym"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: link function at runtime on Linux\n    namespace: linking/runtime-linking\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Execution::Shared Modules [T1129]\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: dlsym\n        - api: dlvsym\n"
+      },
+      {
+        "id": "9",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "map or unmap memory on Linux",
+        "description": "host-interaction/memory",
+        "authors": [
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: mmap",
+          "api: munmap"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: map or unmap memory on Linux\n    namespace: host-interaction/memory\n    authors:\n      - mehunhoff@google.com\n    scopes:\n      static: function\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: mmap\n        - api: munmap\n"
+      },
+      {
+        "id": "10",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process via kill",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "SIGHUP - controlling terminal closed",
+          "api: kill"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process via kill\n    namespace: host-interaction/process/terminate\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x402424\n  features:\n    - and:\n      - os: linux\n      - api: kill\n      - or:\n        - number: 1 = SIGHUP - controlling terminal closed\n        - number: 2 = SIGINT - interupt process stream, ctrl-C\n        - number: 3 = SIGQUIT - like ctrl-C but with a core dump\n        - number: 6 = SIGABRT\n        - number: 9 = SIGKILL - terminate immediately/hard kill\n        - number: 15 = SIGTERM - terminate whenever/soft kill\n        - number: 19 = SIGSTOP - Pause the process / free command line, ctrl-Z\n"
+      },
+      {
+        "id": "11",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "hash data with CRC32",
+        "description": "data-manipulation/checksum/crc32",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: hash data with CRC32\n    namespace: data-manipulation/checksum/crc32\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires operand[1].number, characteristic, bytes, mnemonic features\n    mbc:\n      - Data::Checksum::CRC32 [C0032.001]\n    examples:\n      - 2D3EDC218A90F03089CC01715A9F047F:0x403CBD\n      - 7D28CB106CB54876B2A5C111724A07CD:0x402350  # RtlComputeCrc32\n      - 7EFF498DE13CC734262F87E6B3EF38AB:0x100084A6\n  features:\n    - or:\n      - and:\n        - number: 1 = bits in a byte\n        - instruction:\n          - description: is bit set?\n          - or:\n            - mnemonic: and\n            - mnemonic: test\n          - operand[1].number: 1\n        - instruction:\n          - mnemonic: shr\n          - number: 1\n        - characteristic: nzxor\n        - operand[1].number: 0xEDB88320\n      - and:\n        - number: 0x8320\n        - number: 0xEDB8\n        - characteristic: nzxor\n      - api: RtlComputeCrc32\n      - bytes: 00 00 00 00 96 30 07 77 2C 61 0E EE BA 51 09 99 19 C4 6D 07 8F F4 6A 70 35 A5 63 E9 A3 95 64 9E = crc32_tab\n"
+      },
+      {
+        "id": "reads_files",
+        "name": "reads_files",
+        "description": "Reads files from disk",
+        "match_data": [
+          "{\"ReadFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "writes_files",
+        "name": "writes_files",
+        "description": "Writes to files on disk",
+        "match_data": [
+          "{\"WriteFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "5001",
+        "description": "Exit code information suggests that the sample terminated abnormally, try to lookup the sample's target architecture.",
+        "match_data": [
+          "SIGSEGV (11) Segmentation fault invalid memory reference"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "clean0.linBIN@0/0@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5000",
+        "description": "Non-zero exit code suggests an error during the execution. Lookup the error code for hints.",
+        "match_data": [
+          "SIGSEGV (11) Segmentation fault invalid memory reference"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "mbc": [
+      {
+        "id": "E1027.m02",
+        "objective": "Defense Evasion",
+        "behavior": "Obfuscated Files or Information",
+        "method": "Encoding-Standard Algorithm",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0026.002",
+        "objective": "Data",
+        "behavior": "Encode Data",
+        "method": "XOR",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0027.009",
+        "objective": "Cryptography",
+        "behavior": "Encrypt Data",
+        "method": "RC4",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "C0021.004",
+        "objective": "Cryptography",
+        "behavior": "Generate Pseudo-random Sequence",
+        "method": "RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "C0051",
+        "objective": "File System",
+        "behavior": "Read File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "10"
+          }
+        ]
+      },
+      {
+        "id": "C0032.001",
+        "objective": "Data",
+        "behavior": "Checksum",
+        "method": "CRC32",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "11"
+          }
+        ]
+      },
+      {
+        "id": "OC0006"
+      },
+      {
+        "id": "C0002"
+      }
+    ],
+    "processes_created": [
+      "xterm -hold -e sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+      "sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+      "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin"
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells"
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0"
+    ],
+    "processes_list": [
+      {
+        "process_id": "2282",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin"
+      },
+      {
+        "process_id": "2284",
+        "parent_process_id": "2282",
+        "name": "sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "parent_name": "xterm -hold -e sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "ancestor_names": [
+          "xterm -hold -e sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin"
+        ]
+      },
+      {
+        "process_id": "2285",
+        "parent_process_id": "2284",
+        "name": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "parent_name": "sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+        "ancestor_names": [
+          "sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin",
+          "xterm -hold -e sh -c /tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin"
+        ]
+      },
+      {
+        "process_id": "3563",
+        "name": "/tmp/vtsm-7fb4a997bd88477bbfb3acf83798823a.bin"
+      }
+    ],
+    "verdicts": [
+      "CLEAN"
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get kernel version",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encode data using XOR",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encrypt data using RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get system information on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "T1129",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "link function at runtime on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      }
+    ],
+    "ip_traffic": [
+      {
+        "destination_ip": "185.125.190.106",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      }
+    ],
+    "text_highlighted": [
+      ""
+    ],
+    "ja3_digests": [
+      "473cd7cb9faa642487833865d516e578"
+    ],
+    "dns_lookups": [
+      {
+        "hostname": "api.snapcraft.io",
+        "resolved_ips": [
+          "185.125.190.107",
+          "185.125.190.106",
+          "185.125.190.109",
+          "185.125.190.108",
+          "185.125.190.110",
+          "185.125.190.105"
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1082": [
+        {
+          "severity": "INFO",
+          "description": "get kernel version",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "get system information on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "T1027": [
+        {
+          "severity": "INFO",
+          "description": "encode data using XOR",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "encrypt data using RC4 PRGA",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "T1129": [
+        {
+          "severity": "INFO",
+          "description": "link function at runtime on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "7"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

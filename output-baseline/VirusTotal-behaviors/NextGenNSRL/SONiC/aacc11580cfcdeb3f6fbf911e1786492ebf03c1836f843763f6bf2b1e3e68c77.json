@@ -1,0 +1,221 @@
+{
+  "data": {
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process via kill",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "SIGKILL - terminate immediately/hard kill",
+          "api: kill"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process via kill\n    namespace: host-interaction/process/terminate\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x402424\n  features:\n    - and:\n      - os: linux\n      - api: kill\n      - or:\n        - number: 1 = SIGHUP - controlling terminal closed\n        - number: 2 = SIGINT - interupt process stream, ctrl-C\n        - number: 3 = SIGQUIT - like ctrl-C but with a core dump\n        - number: 6 = SIGABRT\n        - number: 9 = SIGKILL - terminate immediately/hard kill\n        - number: 15 = SIGTERM - terminate whenever/soft kill\n        - number: 19 = SIGSTOP - Pause the process / free command line, ctrl-Z\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current user on Linux",
+        "description": "host-interaction/session",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: geteuid"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current user on Linux\n    namespace: host-interaction/session\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Owner/User Discovery [T1033]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: geteuid\n        - api: getpwuid\n        - api: getlogin\n        - api: getlogin_r\n        - api: cuserid\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "lock file",
+        "description": "host-interaction/mutex",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "F_SETLK",
+          "api: fcntl",
+          "F_WRLCK"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: lock file\n    namespace: host-interaction/mutex\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Create Mutex [C0042]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x40858F\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - api: fcntl\n      - number: 1 = F_WRLCK\n      - number: 6 = F_SETLK\n"
+      },
+      {
+        "id": "5",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current PID on Linux",
+        "description": "host-interaction/process",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: getpid"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current PID on Linux\n    namespace: host-interaction/process\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: getpid\n        - api: getppid\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "enumerate files on Linux",
+        "description": "host-interaction/file-system/files/list",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "match_data": [
+          "api: opendir",
+          "api: readdir"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: enumerate files on Linux\n    namespace: host-interaction/file-system/files/list\n    authors:\n      - william.ballenthin@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::File and Directory Discovery [T1083]\n    mbc:\n      - Discovery::File and Directory Discovery [E1083]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - and:\n          - match: create or open file\n          - or:\n            - api: getdents\n            - api: getdents64\n        - and:\n          - api: opendir\n          - api: readdir\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "enumerate processes via procfs",
+        "description": "host-interaction/process/list",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "/proc",
+          "api: readdir",
+          "host-interaction/file-system/files/list"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: enumerate processes via procfs\n    namespace: host-interaction/process/list\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::Process Discovery [T1057]\n      - Discovery::Software Discovery [T1518]\n  features:\n    - and:\n      - os: linux\n      - match: host-interaction/file-system/files/list\n      - string: \"/proc\"\n"
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1033",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get current user on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "T1083",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "enumerate files on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "T1057",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "enumerate processes via procfs",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "T1518",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "enumerate processes via procfs",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "C0042",
+        "objective": "Process",
+        "behavior": "Create Mutex",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "E1083",
+        "objective": "Discovery",
+        "behavior": "File and Directory Discovery",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1033": [
+        {
+          "severity": "INFO",
+          "description": "get current user on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "T1083": [
+        {
+          "severity": "INFO",
+          "description": "enumerate files on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "T1057": [
+        {
+          "severity": "INFO",
+          "description": "enumerate processes via procfs",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "7"
+            }
+          ]
+        }
+      ],
+      "T1518": [
+        {
+          "severity": "INFO",
+          "description": "enumerate processes via procfs",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "7"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

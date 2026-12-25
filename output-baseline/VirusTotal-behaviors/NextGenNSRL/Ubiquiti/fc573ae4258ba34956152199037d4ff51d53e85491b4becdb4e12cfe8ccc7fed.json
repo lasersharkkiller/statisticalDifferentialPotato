@@ -1,0 +1,875 @@
+{
+  "data": {
+    "dns_lookups": [
+      {
+        "hostname": "api.snapcraft.io",
+        "resolved_ips": [
+          "185.125.190.108",
+          "185.125.190.105",
+          "185.125.190.109",
+          "185.125.190.110",
+          "185.125.190.107",
+          "185.125.190.106"
+        ]
+      },
+      {
+        "hostname": "cdn.fwupd.org",
+        "resolved_ips": [
+          "151.101.194.49",
+          "151.101.66.49",
+          "151.101.2.49",
+          "151.101.130.49"
+        ]
+      }
+    ],
+    "command_executions": [
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "systemctl kill -s HUP rsyslog.service",
+      "/bin/gzip",
+      "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells",
+      "/lib/systemd/haswell/libc.so.6",
+      "/lib/systemd/haswell/x86_64/libc.so.6",
+      "/lib/systemd/tls/haswell/libc.so.6",
+      "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+      "/lib/systemd/tls/libc.so.6",
+      "/lib/systemd/tls/x86_64/libc.so.6",
+      "/proc/1/environ",
+      "/proc/1/sched",
+      "/proc/cmdline",
+      "/proc/filesystems",
+      "/proc/self/stat",
+      "/proc/sys/kernel/osrelease",
+      "/run/systemd/container",
+      "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67",
+      "/usr/lib/rsyslog/rsyslog-rotate"
+    ],
+    "signature_matches": [
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "set socket configuration",
+        "description": "communication/socket",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: setsockopt"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: set socket configuration\n    namespace: communication/socket\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Set Socket Config [C0001.001]\n    examples:\n      - 6A352C3E55E8AE5ED39DC1BE7FB964B1:0x1000C1F0\n  features:\n    - or:\n      - api: ws2_32.setsockopt\n      - api: ws2_32.#21 = setsockopt\n      - api: ws2_32.ioctlsocket\n      - api: ws2_32.#10 = ioctlsocket\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get networking interfaces",
+        "description": "host-interaction/network/interface",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: getifaddrs"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get networking interfaces\n    namespace: host-interaction/network/interface\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Network Configuration Discovery [T1016]\n    examples:\n      - B7841B9D5DC1F511A93CC7576672EC0C:0x1000EBF0\n  features:\n    - or:\n      - and:\n        - os: windows\n        - api: iphlpapi.GetIfTable\n        - api: iphlpapi.GetAdaptersInfo\n      - and:\n        - os: linux\n        - api: getifaddrs\n      - and:\n        - or:\n          - api: System.Net.NetworkInformation.NetworkInterface::GetIPProperties\n          - api: System.Net.NetworkInformation.NetworkInterface::GetIPStatistics\n          - api: System.Net.NetworkInformation.NetworkInterface::GetIPv4Statistics\n        - optional:\n          - api: System.Net.NetworkInformation.NetworkInterface::GetAllNetworkInterfaces\n"
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "attach BPF to socket on Linux",
+        "description": "communication/socket",
+        "authors": [
+          "jakub.jozwiak@mandiant.com"
+        ],
+        "match_data": [
+          "api: setsockopt",
+          "SOL_SOCKET",
+          "SO_ATTACH_FILTER"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: attach BPF to socket on Linux\n    namespace: communication/socket\n    authors:\n      - jakub.jozwiak@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n    att&ck:\n      - Persistence::Traffic Signaling::Socket Filters [T1205.002]\n    mbc:\n      - Communication::Socket Communication::Set Socket Config [C0001.001]\n    references:\n      - https://www.kernel.org/doc/Documentation/networking/filter.txt\n    examples:\n      - 34dbc85ed0386e024c724c7969e8d0ff0ff0b1882508ea259c458d59657a1971:0x402CCE\n  features:\n    - and:\n      - os: linux\n      - api: setsockopt\n      - number: 1 = SOL_SOCKET\n      - number: 26 = SO_ATTACH_FILTER\n",
+        "refs": [
+          {
+            "ref": "https://www.kernel.org/doc/Documentation/networking/filter.txt"
+          }
+        ]
+      },
+      {
+        "id": "4",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get socket information",
+        "description": "communication/socket",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: getsockname"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get socket information\n    namespace: communication/socket\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Network Configuration Discovery [T1016]\n  features:\n    - or:\n      - api: ws2_32.getsockname\n      - api: ws2_32.#6 = getsockname\n"
+      },
+      {
+        "id": "5",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "resolve DNS",
+        "description": "communication/dns",
+        "authors": [
+          "william.ballenthin@mandiant.com",
+          "johnk3r",
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: getnameinfo",
+          "api: getaddrinfo"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: resolve DNS\n    namespace: communication/dns\n    authors:\n      - william.ballenthin@mandiant.com\n      - johnk3r\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::DNS Communication::Resolve [C0011.001]\n    examples:\n      - 17264e3126a97c319a6a0c61e6da951e:0x5FDC25D0\n  features:\n    - or:\n      - api: gethostbyname\n      - api: ws2_32.gethostbyname\n      - api: ws2_32.#52 = gethostbyname\n      - api: DnsQuery_A\n      - api: DnsQuery_W\n      - api: DnsQuery_UTF8\n      - api: DnsQueryEx\n      - api: GetAddrInfo\n      - api: ws2_32.#24 = GetAddrInfoW\n      - api: GetAddrInfoEx\n      - api: getaddrinfo\n      - api: ws2_32.#98 = getaddrinfo\n      - api: getnameinfo\n      - api: ws2_32.#99 = getnameinfo\n      - api: gethostent\n      - api: System.Net.Dns::GetHostAddresses\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get local IPv4 addresses",
+        "description": "host-interaction/network/address",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: getsockname"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get local IPv4 addresses\n    namespace: host-interaction/network/address\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Network Configuration Discovery [T1016]\n    examples:\n      - Practical Malware Analysis Lab 05-01.dll_:0x100037e6\n      - 4C0553285D724DCAF5909924B4E3E90A:0x402010\n  features:\n    - or:\n      - api: getsockname\n      - and:\n        - api: GetAdaptersInfo\n        - offset: 0x1B0 = IP_ADAPTER_INFO.IpAddressList.IpAddress\n        # loop feature?\n      - and:\n        - api: GetAdaptersAddresses\n        - optional:\n          - or:\n            - number: 0 = AF_UNSPEC\n            - number: 2 = AF_INET\n            - number: 23 = AF_INET6\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get kernel version",
+        "description": "host-interaction/os/version",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: uname"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get kernel version\n    namespace: host-interaction/os/version\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - os: linux\n      - or:\n        - api: uname\n        - and:\n          - api: system\n          - string: \"uname\"\n"
+      },
+      {
+        "id": "8",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get hostname",
+        "description": "host-interaction/os/hostname",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: gethostname"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get hostname\n    namespace: host-interaction/os/hostname\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    mbc:\n      - Discovery::System Information Discovery [E1082]\n    examples:\n      - 9324D1A8AE37A36AE560C37448C9705A:0x4052A0\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - or:\n      - api: kernel32.GetComputerName\n      - api: kernel32.GetComputerNameEx\n      - api: GetComputerObjectName\n      - api: ws2_32.gethostname\n      - api: gethostname\n      - property/read: System.Environment::MachineName\n"
+      },
+      {
+        "id": "reads_files",
+        "name": "reads_files",
+        "description": "Reads files from disk",
+        "match_data": [
+          "{\"ReadFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "writes_files",
+        "name": "writes_files",
+        "description": "Writes to files on disk",
+        "match_data": [
+          "{\"WriteFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "4001",
+        "description": "Static ELF header type description suggests that the sample is a shared object file and not-self-executable.",
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "2075",
+        "description": "Executes commands using a shell command-line interpreter",
+        "match_data": [
+          "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4032",
+        "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "match_data": [
+          "/usr/bin/systemctl -> systemctl kill -s HUP rsyslog.service"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5001",
+        "description": "Exit code information suggests that the sample terminated abnormally, try to lookup the sample's target architecture.",
+        "match_data": [
+          "SIGSEGV (11) Segmentation fault invalid memory reference"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "clean1.linBIN@0/0@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4003",
+        "description": "Sample and/or dropped files contain functionality for network address and service translation",
+        "match_data": [
+          "freeaddrinfo",
+          "gai_strerror",
+          "getaddrinfo",
+          "getnameinfo"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4013",
+        "description": "Sample has stripped symbol table",
+        "match_data": [
+          "no"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5000",
+        "description": "Non-zero exit code suggests an error during the execution. Lookup the error code for hints.",
+        "match_data": [
+          "SIGSEGV (11) Segmentation fault invalid memory reference"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "memory_dumps": [
+      {
+        "file_name": "2297.dmp",
+        "size": "10307",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2298.dmp",
+        "size": "1091",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2301.dmp",
+        "process": "/usr/bin/xterm",
+        "size": "14659",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "3550.1.00007f6a84982000.00007f6a84984000.rw-.sdmp",
+        "process": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "size": "8192",
+        "base_address": "140095467831296",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.00007fff13c31000.00007fff13c52000.rw-.sdmp",
+        "process": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "size": "135168",
+        "base_address": "140733525073920",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.00007fff13c93000.00007fff13c94000.r-x.sdmp",
+        "process": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "size": "4096",
+        "base_address": "140733525344256",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.00007f6a8497d000.00007f6a84980000.r-x.sdmp",
+        "process": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "size": "12288",
+        "base_address": "140095467814912",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      }
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0"
+    ],
+    "verdicts": [
+      "CLEAN"
+    ],
+    "ja3_digests": [
+      "473cd7cb9faa642487833865d516e578",
+      "8662467bc96db2d387755570446a7946"
+    ],
+    "processes_tree": [
+      {
+        "process_id": "2301",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "children": [
+          {
+            "process_id": "2303",
+            "name": "sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+            "children": [
+              {
+                "process_id": "2304",
+                "name": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3502",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "children": [
+          {
+            "process_id": "3503",
+            "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service"
+          }
+        ]
+      },
+      {
+        "process_id": "3504",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3505",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3506",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "children": [
+          {
+            "process_id": "3507",
+            "name": "/usr/lib/rsyslog/rsyslog-rotate",
+            "children": [
+              {
+                "process_id": "3508",
+                "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+                "files_opened": [
+                  "/lib/systemd/haswell/libc.so.6",
+                  "/lib/systemd/haswell/x86_64/libc.so.6",
+                  "/lib/systemd/tls/haswell/libc.so.6",
+                  "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+                  "/lib/systemd/tls/libc.so.6",
+                  "/lib/systemd/tls/x86_64/libc.so.6",
+                  "/proc/1/environ",
+                  "/proc/1/sched",
+                  "/proc/cmdline",
+                  "/proc/filesystems",
+                  "/proc/self/stat",
+                  "/proc/sys/kernel/osrelease",
+                  "/run/systemd/container",
+                  "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+                ]
+              }
+            ],
+            "files_opened": [
+              "/usr/lib/rsyslog/rsyslog-rotate"
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3550",
+        "name": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin"
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0001.001",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Set Socket Config",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0001.001",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Set Socket Config",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "C0011.001",
+        "objective": "Communication",
+        "behavior": "DNS Communication",
+        "method": "Resolve",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "5"
+          }
+        ]
+      },
+      {
+        "id": "E1082",
+        "objective": "Discovery",
+        "behavior": "System Information Discovery",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "8"
+          }
+        ]
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1016",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get networking interfaces",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "T1205.002",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "attach BPF to socket on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "T1016",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get socket information",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4"
+          }
+        ]
+      },
+      {
+        "id": "T1016",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get local IPv4 addresses",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get kernel version",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get hostname",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "8"
+          }
+        ]
+      },
+      {
+        "id": "T1064",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes commands using a shell command-line interpreter",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2075"
+          }
+        ]
+      },
+      {
+        "id": "T1129",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Static ELF header type description suggests that the sample is a shared object file and not-self-executable.",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4001"
+          }
+        ]
+      },
+      {
+        "id": "T1543.002",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4032"
+          }
+        ]
+      },
+      {
+        "id": "T1027.008",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Sample has stripped symbol table",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4013"
+          }
+        ]
+      },
+      {
+        "id": "T1599.001",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Sample and/or dropped files contain functionality for network address and service translation",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4003"
+          }
+        ]
+      }
+    ],
+    "processes_list": [
+      {
+        "process_id": "2301",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin"
+      },
+      {
+        "process_id": "2303",
+        "parent_process_id": "2301",
+        "name": "sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "parent_name": "xterm -hold -e sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "ancestor_names": [
+          "xterm -hold -e sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin"
+        ]
+      },
+      {
+        "process_id": "2304",
+        "parent_process_id": "2303",
+        "name": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "parent_name": "sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+        "ancestor_names": [
+          "sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+          "xterm -hold -e sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin"
+        ]
+      },
+      {
+        "process_id": "3502",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate"
+      },
+      {
+        "process_id": "3504",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3505",
+        "name": "/bin/gzip"
+      },
+      {
+        "process_id": "3506",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+      },
+      {
+        "process_id": "3550",
+        "name": "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin"
+      },
+      {
+        "process_id": "3503",
+        "parent_process_id": "3502",
+        "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+        "parent_name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "ancestor_names": [
+          "/usr/lib/rsyslog/rsyslog-rotate"
+        ]
+      },
+      {
+        "process_id": "3507",
+        "parent_process_id": "3506",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "files_opened": [
+          "/usr/lib/rsyslog/rsyslog-rotate"
+        ],
+        "parent_name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "ancestor_names": [
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      },
+      {
+        "process_id": "3508",
+        "parent_process_id": "3507",
+        "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+        "files_opened": [
+          "/lib/systemd/haswell/libc.so.6",
+          "/lib/systemd/haswell/x86_64/libc.so.6",
+          "/lib/systemd/tls/haswell/libc.so.6",
+          "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+          "/lib/systemd/tls/libc.so.6",
+          "/lib/systemd/tls/x86_64/libc.so.6",
+          "/proc/1/environ",
+          "/proc/1/sched",
+          "/proc/cmdline",
+          "/proc/filesystems",
+          "/proc/self/stat",
+          "/proc/sys/kernel/osrelease",
+          "/run/systemd/container",
+          "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+        ],
+        "parent_name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "ancestor_names": [
+          "/usr/lib/rsyslog/rsyslog-rotate",
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      }
+    ],
+    "verdict_confidence": 99,
+    "text_highlighted": [
+      ""
+    ],
+    "ids_alerts": [
+      {
+        "rule_msg": "(tcp) experimental TCP options found",
+        "rule_category": "protocol-command-decode",
+        "rule_id": "116:58",
+        "alert_severity": "low",
+        "rule_source": "Snort registered user ruleset",
+        "alert_context": {
+          "src_ip": "8.8.4.4",
+          "src_port": 53
+        },
+        "rule_url": "https://www.snort.org/downloads/#rule-downloads",
+        "rule_raw": "alert ( gid:116; sid:58; rev:2; msg:\"(tcp) experimental TCP options found\"; metadata: policy max-detect-ips drop, rule-type decode; classtype:protocol-command-decode;)"
+      }
+    ],
+    "ip_traffic": [
+      {
+        "destination_ip": "185.125.190.105",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "185.125.190.110",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "151.101.194.49",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      }
+    ],
+    "processes_created": [
+      "xterm -hold -e sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+      "sh -c /tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+      "/tmp/vtsm-7f0b0d96daf240b99523937dd2f73e8f.bin",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+      "/bin/gzip",
+      "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+    ],
+    "tls": [
+      {
+        "subject": {
+          "CN": "cdn.fwupd.org"
+        },
+        "issuer": {
+          "CN": "GlobalSign Atlas R46 DV TLS CA 2026 Q4",
+          "C": "BE"
+        },
+        "serial_number": "01c6ec7c524a26b9ab1d1c8b17f31615",
+        "thumbprint": "a7bba42a2affe452259d375eea61f3b39f1d7d3a",
+        "version": "TLS 1.2",
+        "sni": "cdn.fwupd.org",
+        "ja3": "8662467bc96db2d387755570446a7946",
+        "ja3s": "018494dcb3de14e81dc05b3262b954f6",
+        "ip_traffic": [
+          {
+            "destination_ip": "151.101.194.49",
+            "destination_port": 443,
+            "transport_layer_protocol": "TCP"
+          }
+        ],
+        "ja4": "t13d2912h2_723694b0fccc_288f874c93d6"
+      }
+    ],
+    "attack_techniques": {
+      "T1016": [
+        {
+          "severity": "INFO",
+          "description": "get networking interfaces",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "get socket information",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "get local IPv4 addresses",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "T1205.002": [
+        {
+          "severity": "INFO",
+          "description": "attach BPF to socket on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "T1082": [
+        {
+          "severity": "INFO",
+          "description": "get kernel version",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "get hostname",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "8"
+            }
+          ]
+        }
+      ],
+      "T1064": [
+        {
+          "severity": "INFO",
+          "description": "Executes commands using a shell command-line interpreter",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2075"
+            }
+          ]
+        }
+      ],
+      "T1129": [
+        {
+          "severity": "INFO",
+          "description": "Static ELF header type description suggests that the sample is a shared object file and not-self-executable.",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4001"
+            }
+          ]
+        }
+      ],
+      "T1543.002": [
+        {
+          "severity": "INFO",
+          "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4032"
+            }
+          ]
+        }
+      ],
+      "T1027.008": [
+        {
+          "severity": "INFO",
+          "description": "Sample has stripped symbol table",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4013"
+            }
+          ]
+        }
+      ],
+      "T1599.001": [
+        {
+          "severity": "INFO",
+          "description": "Sample and/or dropped files contain functionality for network address and service translation",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4003"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

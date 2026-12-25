@@ -1,0 +1,664 @@
+{
+  "data": {
+    "ip_traffic": [
+      {
+        "destination_ip": "185.125.190.109",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "185.125.190.106",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "mehunhoff@google.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: exit"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process\n    namespace: host-interaction/process/terminate\n    authors:\n      - moritz.raabe@mandiant.com\n      - mehunhoff@google.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - C91887D861D9BD4A5872249B641BC9F9:0x401A77\n      - 9B7CCAA2AE6A5B96E3110EBCBC4311F6:0x10010307\n  features:\n    - or:\n      - api: System.Diagnostics.Process::Kill\n      - api: System.Diagnostics.Process::WaitForExit\n      - api: System.Diagnostics.Process::WaitForExitAsync\n      - api: System.Environment::Exit\n      - api: System.Windows.Forms.Application::Exit\n      - api: exit\n      - api: Exit\n      - api: RstrtMgr.RmShutdown\n      - and:\n        - os: linux\n        - api: exit_group\n      - and:\n        - optional:\n          - match: open process\n        - or:\n          - api: kernel32.TerminateProcess\n          - api: ntdll.NtTerminateProcess\n          - api: kernel32.ExitProcess\n          - api: ZwTerminateProcess\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create raw socket",
+        "description": "communication/socket",
+        "authors": [
+          "blas.kojusner@mandiant.com"
+        ],
+        "match_data": [
+          "AF_INET",
+          "api: socket",
+          "SOCK_RAW"
+        ],
+        "rule_src": "# generated using capa explorer for IDA Pro\nrule:\n  meta:\n    name: create raw socket\n    namespace: communication/socket\n    authors:\n      - blas.kojusner@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Create Socket [C0001.003]\n    references:\n      - https://learn.microsoft.com/en-us/windows/win32/winsock/tcp-ip-raw-sockets-2\n      - https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket\n      - https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasocketa\n    examples:\n      - 10EBCF8C20403457A08762200015B151:0x140001000\n  features:\n    - and:\n      - or:\n        - api: socket\n        - api: ws2_32.#23 = socket\n        - api: ws2_32.WSASocket\n        - api: ws2_32.#82 = WSASocketA\n        - api: ws2_32.#83 = WSASocketW\n      - or:\n        - number: 2 = AF_INET\n        - number: 23 = AF_INET6\n      - number: 3 = SOCK_RAW\n",
+        "refs": [
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/winsock/tcp-ip-raw-sockets-2"
+          },
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket"
+          },
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasocketa"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "receive data on socket",
+        "description": "communication/socket/receive",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: recv",
+          "api: recvfrom"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: receive data on socket\n    namespace: communication/socket/receive\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Receive Data [C0001.006]\n    examples:\n      - Practical Malware Analysis Lab 01-01.dll_:0x10001010\n  features:\n    - or:\n      - api: recv\n      - api: ws2_32.recv\n      - api: ws2_32.#16 = recv\n      - api: ws2_32.recvfrom\n      - api: ws2_32.#17 = recvfrom\n      - api: ws2_32.WSARecv\n      - api: ws2_32.#71 = WSARecv\n      - api: ws2_32.WSARecvDisconnect\n      - api: ws2_32.#72 = WSARecvDisconnect\n      - api: ws2_32.WSARecvEx\n      - api: ws2_32.WSARecvFrom\n      - api: ws2_32.#73 = WSARecvFrom\n      - api: ws2_32.WSARecvMsg\n      - api: recvmsg\n      - api: System.Net.Sockets.Socket::Receive\n      - api: System.Net.Sockets.Socket::ReceiveAsync\n      - api: System.Net.Sockets.Socket::ReceiveFrom\n      - api: System.Net.Sockets.Socket::ReceiveFromAsync\n      - api: System.Net.Sockets.Socket::ReceiveMessageFrom\n      - api: System.Net.Sockets.Socket::ReceiveMessageFromAsync\n      - api: System.Net.Sockets.Socket::BeginReceive\n      - api: System.Net.Sockets.Socket::BeginReceiveFrom\n      - api: System.Net.Sockets.Socket::BeginReceiveMessageFrom\n      - api: System.Net.Sockets.Socket::EndReceive\n      - api: System.Net.Sockets.Socket::EndReceiveFrom\n      - api: System.Net.Sockets.Socket::EndReceiveMessageFrom\n"
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get socket status",
+        "description": "communication/socket",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: select"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get socket status\n    namespace: communication/socket\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Network Configuration Discovery [T1016]\n    mbc:\n      - Communication::Socket Communication::Get Socket Status [C0001.012]\n    examples:\n      - 6A352C3E55E8AE5ED39DC1BE7FB964B1:0x1000C1F0\n  features:\n    - or:\n      - api: ws2_32.select\n      - api: ws2_32.#18 = select\n"
+      },
+      {
+        "id": "4",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "send data on socket",
+        "description": "communication/socket/send",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: sendto",
+          "api: send"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: send data on socket\n    namespace: communication/socket/send\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Send Data [C0001.007]\n    examples:\n      - Practical Malware Analysis Lab 01-01.dll_:0x10001010\n  features:\n    - or:\n      - api: send\n      - api: ws2_32.send\n      - api: ws2_32.#19 = send\n      - api: ws2_32.sendto\n      - api: ws2_32.#20 = sendto\n      - api: ws2_32.WSASend\n      - api: ws2_32.#76 = WSASend\n      - api: ws2_32.WSASendMsg\n      - api: ws2_32.WSASendTo\n      - api: ws2_32.#78 = WSASendTo\n      - api: System.Net.Sockets.Socket::Send\n      - api: System.Net.Sockets.Socket::SendAsync\n      - api: System.Net.Sockets.Socket::SendTo\n      - api: System.Net.Sockets.Socket::SendToAsync\n      - api: System.Net.Sockets.UdpClient::Send\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "receive data",
+        "description": "communication : all known techniques for receiving data from a potential C2 server",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "match_data": [
+          "receive data on socket",
+          "api: recv",
+          "api: recvfrom"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: receive data\n    namespace: communication\n    authors:\n      - william.ballenthin@mandiant.com\n    description: all known techniques for receiving data from a potential C2 server\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Command and Control::C2 Communication::Receive Data [B0030.002]\n    examples:\n      - BFB9B5391A13D0AFD787E87AB90F14F5:0x13145D60\n  features:\n    - or:\n      - match: receive data on socket\n      - match: read data from Internet\n      - match: download URL\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "set socket configuration",
+        "description": "communication/socket",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: setsockopt"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: set socket configuration\n    namespace: communication/socket\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Set Socket Config [C0001.001]\n    examples:\n      - 6A352C3E55E8AE5ED39DC1BE7FB964B1:0x1000C1F0\n  features:\n    - or:\n      - api: ws2_32.setsockopt\n      - api: ws2_32.#21 = setsockopt\n      - api: ws2_32.ioctlsocket\n      - api: ws2_32.#10 = ioctlsocket\n"
+      },
+      {
+        "id": "8",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current PID on Linux",
+        "description": "host-interaction/process",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: getpid"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current PID on Linux\n    namespace: host-interaction/process\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: getpid\n        - api: getppid\n"
+      },
+      {
+        "id": "10",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write file on Linux",
+        "description": "host-interaction/file-system/write",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: fwrite"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write file on Linux\n    namespace: host-interaction/file-system/write\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n    mbc:\n      - File System::Writes File [C0052]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x401E14\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: fputc\n        - api: fputs\n        - api: putc\n        - api: write\n        - api: fputwc\n        - api: putwc\n        - api: fputws\n        - api: fwrite\n        - api: putwchar\n        - api: dprintf\n        - api: vdprintf\n        - api: fprintf\n        - api: vfprintf\n"
+      },
+      {
+        "id": "11",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "query environment variable",
+        "description": "host-interaction/environment-variable",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "@_re_fox"
+        ],
+        "match_data": [
+          "api: getenv"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: query environment variable\n    namespace: host-interaction/environment-variable\n    authors:\n      - michael.hunhoff@mandiant.com\n      - \"@_re_fox\"\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    mbc:\n      - Discovery::System Information Discovery [E1082]\n    examples:\n      - Practical Malware Analysis Lab 14-02.exe_:0x401880\n      - 0761142efbda6c4b1e801223de723578:0x65483490\n  features:\n    - or:\n      - api: kernel32.GetEnvironmentVariable\n      - api: kernel32.GetEnvironmentStrings\n      - api: kernel32.ExpandEnvironmentStrings\n      - api: msvcr90.getenv\n      - api: msvcrt.getenv\n      - api: System.Environment::GetEnvironmentVariable\n      - api: System.Environment::GetEnvironmentVariables\n      - api: System.Environment::ExpandEnvironmentVariables\n"
+      },
+      {
+        "id": "reads_files",
+        "name": "reads_files",
+        "description": "Reads files from disk",
+        "match_data": [
+          "{\"ReadFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "writes_files",
+        "name": "writes_files",
+        "description": "Writes to files on disk",
+        "match_data": [
+          "{\"WriteFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "clean0.linBIN@0/0@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4003",
+        "description": "Sample and/or dropped files contain functionality for network address and service translation",
+        "match_data": [
+          "freeaddrinfo",
+          "gai_strerror",
+          "getaddrinfo"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4013",
+        "description": "Sample has stripped symbol table",
+        "match_data": [
+          "no"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5000",
+        "description": "Non-zero exit code suggests an error during the execution. Lookup the error code for hints.",
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells"
+    ],
+    "text_highlighted": [
+      "",
+      "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.32' not found (required by /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin)",
+      "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.34' not found (required by /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin)"
+    ],
+    "verdict_confidence": 100,
+    "processes_created": [
+      "xterm -hold -e sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+      "sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+      "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin"
+    ],
+    "verdicts": [
+      "CLEAN"
+    ],
+    "ja3_digests": [
+      "473cd7cb9faa642487833865d516e578"
+    ],
+    "processes_list": [
+      {
+        "process_id": "2302",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin"
+      },
+      {
+        "process_id": "2303",
+        "parent_process_id": "2302",
+        "name": "sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "parent_name": "xterm -hold -e sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "ancestor_names": [
+          "xterm -hold -e sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin"
+        ]
+      },
+      {
+        "process_id": "2304",
+        "parent_process_id": "2303",
+        "name": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "parent_name": "sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "ancestor_names": [
+          "sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+          "xterm -hold -e sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin"
+        ]
+      },
+      {
+        "process_id": "3538",
+        "name": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin"
+      }
+    ],
+    "processes_tree": [
+      {
+        "process_id": "2302",
+        "name": "xterm -hold -e sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "children": [
+          {
+            "process_id": "2303",
+            "name": "sh -c /tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+            "children": [
+              {
+                "process_id": "2304",
+                "name": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3538",
+        "name": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin"
+      }
+    ],
+    "memory_dumps": [
+      {
+        "file_name": "2304.dmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "1091",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2303.dmp",
+        "process": "/usr/bin/sh",
+        "size": "1091",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2302.dmp",
+        "process": "/usr/bin/xterm",
+        "size": "14659",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2299.dmp",
+        "size": "1091",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "3538.1.00007f7680f6d000.00007f7680f6f000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "8192",
+        "base_address": "140146946535424",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007ffe31f61000.00007ffe31f62000.r-x.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "4096",
+        "base_address": "140729736634368",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00005572d8715000.00005572d8729000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "81920",
+        "base_address": "93951746019328",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007f76814fe000.00007f76814ff000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "4096",
+        "base_address": "140146952368128",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007f76814b6000.00007f76814b8000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "8192",
+        "base_address": "140146952077312",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00005572d8701000.00005572d870e000.r-x.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "53248",
+        "base_address": "93951745908736",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00005572d8713000.00005572d8715000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "8192",
+        "base_address": "93951745937408",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007f76812ac000.00007f76812b0000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "16384",
+        "base_address": "140146949947392",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007f76814aa000.00007f76814ad000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "12288",
+        "base_address": "140146952032256",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      },
+      {
+        "file_name": "3538.1.00007ffe31ed4000.00007ffe31ef5000.rw-.sdmp",
+        "process": "/tmp/vtsm-a5c473fa0be54cdc974d2de9bf20072b.bin",
+        "size": "135168",
+        "base_address": "140729736187904",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3538"
+      }
+    ],
+    "ids_alerts": [
+      {
+        "rule_msg": "(tcp) experimental TCP options found",
+        "rule_category": "protocol-command-decode",
+        "rule_id": "116:58",
+        "alert_severity": "low",
+        "rule_source": "Snort registered user ruleset",
+        "alert_context": {
+          "src_ip": "8.8.4.4",
+          "src_port": 53
+        },
+        "rule_url": "https://www.snort.org/downloads/#rule-downloads",
+        "rule_raw": "alert ( gid:116; sid:58; rev:2; msg:\"(tcp) experimental TCP options found\"; metadata: policy max-detect-ips drop, rule-type decode; classtype:protocol-command-decode;)"
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1016",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get socket status",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "query environment variable",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "11"
+          }
+        ]
+      },
+      {
+        "id": "T1027.008",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Sample has stripped symbol table",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4013"
+          }
+        ]
+      },
+      {
+        "id": "T1599.001",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Sample and/or dropped files contain functionality for network address and service translation",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4003"
+          }
+        ]
+      }
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0"
+    ],
+    "mbc": [
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "C0001.003",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Create Socket",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0001.006",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Receive Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "C0001.012",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Get Socket Status",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "C0001.007",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Send Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4"
+          }
+        ]
+      },
+      {
+        "id": "B0030.002",
+        "objective": "Command and Control",
+        "behavior": "C2 Communication",
+        "method": "Receive Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "C0001.001",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Set Socket Config",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "C0052",
+        "objective": "File System",
+        "behavior": "Writes File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "10"
+          }
+        ]
+      },
+      {
+        "id": "E1082",
+        "objective": "Discovery",
+        "behavior": "System Information Discovery",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "11"
+          }
+        ]
+      },
+      {
+        "id": "OC0006"
+      },
+      {
+        "id": "C0005.001"
+      },
+      {
+        "id": "C0002"
+      }
+    ],
+    "dns_lookups": [
+      {
+        "hostname": "api.snapcraft.io",
+        "resolved_ips": [
+          "185.125.190.109",
+          "185.125.190.110",
+          "185.125.190.108",
+          "185.125.190.107",
+          "185.125.190.106",
+          "185.125.190.105"
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1016": [
+        {
+          "severity": "INFO",
+          "description": "get socket status",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "3"
+            }
+          ]
+        }
+      ],
+      "T1082": [
+        {
+          "severity": "INFO",
+          "description": "query environment variable",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "11"
+            }
+          ]
+        }
+      ],
+      "T1027.008": [
+        {
+          "severity": "INFO",
+          "description": "Sample has stripped symbol table",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4013"
+            }
+          ]
+        }
+      ],
+      "T1599.001": [
+        {
+          "severity": "INFO",
+          "description": "Sample and/or dropped files contain functionality for network address and service translation",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4003"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

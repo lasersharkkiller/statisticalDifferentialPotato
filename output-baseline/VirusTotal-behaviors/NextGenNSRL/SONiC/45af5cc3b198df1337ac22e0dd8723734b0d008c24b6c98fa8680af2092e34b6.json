@@ -1,0 +1,385 @@
+{
+  "data": {
+    "signature_matches": [
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create thread",
+        "description": "host-interaction/thread/create",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "michael.hunhoff@mandiant.com",
+          "joakim@intezer.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create thread\n    namespace: host-interaction/thread/create\n    authors:\n      - moritz.raabe@mandiant.com\n      - michael.hunhoff@mandiant.com\n      - joakim@intezer.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: thread\n    mbc:\n      - Process::Create Thread [C0038]\n    examples:\n      - 946A99F36A46D335DEC080D9A4371940:0x10001DA0\n      - B5F85C26D7AA5A1FB4AF5821B6B5AB9B:0x408020\n  features:\n    - or:\n      - and:\n        - os: windows\n        - or:\n          - api: kernel32.CreateThread\n          - api: _beginthread\n          - api: _beginthreadex\n          - api: PsCreateSystemThread\n          - api: SHCreateThread\n          - api: SHCreateThreadWithHandle\n          - api: kernel32.CreateRemoteThread\n          - api: kernel32.CreateRemoteThreadEx\n          - api: RtlCreateUserThread\n          - api: ntdll.NtCreateThread\n          - api: ntdll.NtCreateThreadEx\n          - api: ntdll.ZwCreateThread\n          - api: ntdll.ZwCreateThreadEx\n      - and:\n        - or:\n          - os: linux\n          - os: android\n        - api: pthread_create\n      - and:\n        - api: System.Threading.Thread::Start\n        - optional:\n          - api: System.Threading.Thread::ctor\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "mark thread detached on Linux",
+        "description": "host-interaction/thread",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: mark thread detached on Linux\n    namespace: host-interaction/thread\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n  features:\n    - and:\n      - os: linux\n      - api: pthread_detach\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create process on Linux",
+        "description": "host-interaction/process/create",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create process on Linux\n    namespace: host-interaction/process/create\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Create Process [C0017]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x40236D\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: execve\n        - and:\n          - match: execute syscall\n          - arch: aarch64\n          - number: 0xdd = execve\n        - api: execl\n        - api: execlp\n        - api: execle\n        - api: execv\n        - api: execvp\n        - api: execvpe\n        - api: posix_spawn\n        - api: posix_spawnp\n        - api: popen\n        - api: fork\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write file on Linux",
+        "description": "host-interaction/file-system/write",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write file on Linux\n    namespace: host-interaction/file-system/write\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: function\n      dynamic: thread\n    mbc:\n      - File System::Writes File [C0052]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x401E14\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: fputc\n        - api: fputs\n        - api: putc\n        - api: write\n        - api: fputwc\n        - api: putwc\n        - api: fputws\n        - api: fwrite\n        - api: putwchar\n        - api: dprintf\n        - api: vdprintf\n        - api: fprintf\n        - api: vfprintf\n      - optional:\n        - match: create or open file\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "map or unmap memory on Linux",
+        "description": "host-interaction/memory",
+        "authors": [
+          "mehunhoff@google.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: map or unmap memory on Linux\n    namespace: host-interaction/memory\n    authors:\n      - mehunhoff@google.com\n    scopes:\n      static: function\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: mmap\n        - api: munmap\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "query environment variable",
+        "description": "host-interaction/environment-variable",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "@_re_fox"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: query environment variable\n    namespace: host-interaction/environment-variable\n    authors:\n      - michael.hunhoff@mandiant.com\n      - \"@_re_fox\"\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    mbc:\n      - Discovery::System Information Discovery [E1082]\n    examples:\n      - Practical Malware Analysis Lab 14-02.exe_:0x401880\n      - 0761142efbda6c4b1e801223de723578:0x65483490\n  features:\n    - or:\n      - api: kernel32.GetEnvironmentVariable\n      - api: kernel32.GetEnvironmentStrings\n      - api: kernel32.ExpandEnvironmentStrings\n      - api: msvcr90.getenv\n      - api: msvcrt.getenv\n      - api: System.Environment::GetEnvironmentVariable\n      - api: System.Environment::GetEnvironmentVariables\n      - api: System.Environment::ExpandEnvironmentVariables\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "link function at runtime on Linux",
+        "description": "linking/runtime-linking",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: link function at runtime on Linux\n    namespace: linking/runtime-linking\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: thread\n    att&ck:\n      - Execution::Shared Modules [T1129]\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: dlopen\n        - api: dlmopen\n      - or:\n        - api: dlsym\n        - api: dlvsym\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "read file on Linux",
+        "description": "host-interaction/file-system/read",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: read file on Linux\n    namespace: host-interaction/file-system/read\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: thread\n    mbc:\n      - File System::Read File [C0051]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x4059AD\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - optional:\n        - match: create or open file\n      - or:\n        - api: fgetc\n        - api: fgets\n        - api: getc\n        - api: getchar\n        - api: read\n        - api: getline\n        - api: getdelim\n        - api: fgetwc\n        - api: getwc\n        - api: fscanf\n        - api: vfscanf\n        - api: fread\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "unlock semaphore on Linux",
+        "description": "host-interaction/mutex",
+        "authors": [
+          "@ramen0x3f"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: unlock semaphore on Linux\n    namespace: host-interaction/mutex\n    authors:\n      - \"@ramen0x3f\"\n    scopes:\n      static: function\n      dynamic: thread\n    examples:\n      - 294b8db1f2702b60fb2e42fdc50c2cee6a5046112da9a5703a548a4fa50477bc:0x408e40\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - api: sem_post\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create semaphore on Linux",
+        "description": "host-interaction/mutex",
+        "authors": [
+          "@ramen0x3f"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create semaphore on Linux\n    namespace: host-interaction/mutex\n    authors:\n      - \"@ramen0x3f\"\n    scopes:\n      static: function\n      dynamic: thread\n    examples:\n      - 294b8db1f2702b60fb2e42fdc50c2cee6a5046112da9a5703a548a4fa50477bc:0x408de0\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - api: sem_init\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "lock semaphore on Linux",
+        "description": "host-interaction/mutex",
+        "authors": [
+          "@ramen0x3f"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: lock semaphore on Linux\n    namespace: host-interaction/mutex\n    authors:\n      - \"@ramen0x3f\"\n    scopes:\n      static: function\n      dynamic: thread\n    examples:\n      - 294b8db1f2702b60fb2e42fdc50c2cee6a5046112da9a5703a548a4fa50477bc:0x408e40\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: sem_wait\n        - api: sem_timedwait\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "set current directory",
+        "description": "host-interaction/file-system",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: set current directory\n    namespace: host-interaction/file-system\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n  features:\n    - or:\n      - api: System.IO.Directory::SetCurrentDirectory\n      - api: kernel32.SetCurrentDirectory\n      - api: chdir\n      - api: fchdir\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write and execute a file",
+        "description": "communication/c2/file-transfer",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write and execute a file\n    namespace: communication/c2/file-transfer\n    maec/malware-category: launcher\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: thread\n    mbc:\n      - Execution::Install Additional Program [B0023]\n    examples:\n      - 9324D1A8AE37A36AE560C37448C9705A:0x403A40\n      - Practical Malware Analysis Lab 01-04.exe_:0x4011FC\n  features:\n    - and:\n      - match: host-interaction/file-system/write\n      - match: host-interaction/process/create\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get current user on Linux",
+        "description": "host-interaction/session",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get current user on Linux\n    namespace: host-interaction/session\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: thread\n    att&ck:\n      - Discovery::System Owner/User Discovery [T1033]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x405438\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: geteuid\n        - api: getpwuid\n        - api: getlogin\n        - api: getlogin_r\n        - api: cuserid\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "receive data on socket",
+        "description": "communication/socket/receive",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: receive data on socket\n    namespace: communication/socket/receive\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Receive Data [C0001.006]\n    examples:\n      - Practical Malware Analysis Lab 01-01.dll_:0x10001010\n  features:\n    - or:\n      - api: recv\n      - api: ws2_32.recv\n      - api: ws2_32.#16 = recv\n      - api: ws2_32.recvfrom\n      - api: ws2_32.#17 = recvfrom\n      - api: ws2_32.WSARecv\n      - api: ws2_32.#71 = WSARecv\n      - api: ws2_32.WSARecvDisconnect\n      - api: ws2_32.#72 = WSARecvDisconnect\n      - api: ws2_32.WSARecvEx\n      - api: ws2_32.WSARecvFrom\n      - api: ws2_32.#73 = WSARecvFrom\n      - api: ws2_32.WSARecvMsg\n      - api: recvmsg\n      - api: System.Net.Sockets.Socket::Receive\n      - api: System.Net.Sockets.Socket::ReceiveAsync\n      - api: System.Net.Sockets.Socket::ReceiveFrom\n      - api: System.Net.Sockets.Socket::ReceiveFromAsync\n      - api: System.Net.Sockets.Socket::ReceiveMessageFrom\n      - api: System.Net.Sockets.Socket::ReceiveMessageFromAsync\n      - api: System.Net.Sockets.Socket::BeginReceive\n      - api: System.Net.Sockets.Socket::BeginReceiveFrom\n      - api: System.Net.Sockets.Socket::BeginReceiveMessageFrom\n      - api: System.Net.Sockets.Socket::EndReceive\n      - api: System.Net.Sockets.Socket::EndReceiveFrom\n      - api: System.Net.Sockets.Socket::EndReceiveMessageFrom\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "receive data",
+        "description": "communication : all known techniques for receiving data from a potential C2 server",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: receive data\n    namespace: communication\n    authors:\n      - william.ballenthin@mandiant.com\n    description: all known techniques for receiving data from a potential C2 server\n    scopes:\n      static: function\n      dynamic: thread\n    mbc:\n      - Command and Control::C2 Communication::Receive Data [B0030.002]\n    examples:\n      - BFB9B5391A13D0AFD787E87AB90F14F5:0x13145D60\n  features:\n    - or:\n      - match: receive data on socket\n      - match: read data from Internet\n      - match: download URL\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "download and write a file",
+        "description": "communication/c2/file-transfer",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: download and write a file\n    namespace: communication/c2/file-transfer\n    maec/malware-category: downloader\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: thread\n    att&ck:\n      - Command and Control::Ingress Tool Transfer [T1105]\n    mbc:\n      - Command and Control::C2 Communication::Server to Client File Transfer [B0030.003]\n    examples:\n      - 5D7C34B6854D48D3DA4F96B71550A221:0x401346\n  features:\n    - and:\n      - match: receive data\n      - match: host-interaction/file-system/write\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "receive and write data from server to client",
+        "description": "communication/c2/file-transfer",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: receive and write data from server to client\n    namespace: communication/c2/file-transfer\n    authors:\n      - william.ballenthin@mandiant.com\n    scopes:\n      static: function\n      dynamic: thread\n  features:\n    - and:\n      - match: receive data\n      - match: host-interaction/file-system/write\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "check file permission on Linux",
+        "description": "host-interaction/file-system",
+        "authors": [
+          "mehunhoff@google.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: check file permission on Linux\n    namespace: host-interaction/file-system\n    authors:\n      - mehunhoff@google.com\n    scopes:\n      static: function\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: android\n        - os: linux\n      - or:\n        - api: access\n        - api: faccessat\n"
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "query environment variable",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "query environment variable"
+          }
+        ]
+      },
+      {
+        "id": "T1129",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "link function at runtime on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "link function at runtime on Linux"
+          }
+        ]
+      },
+      {
+        "id": "T1033",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get current user on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "get current user on Linux"
+          }
+        ]
+      },
+      {
+        "id": "T1105",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "download and write a file",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "download and write a file"
+          }
+        ]
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0038",
+        "objective": "Process",
+        "behavior": "Create Thread",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "create thread"
+          }
+        ]
+      },
+      {
+        "id": "C0017",
+        "objective": "Process",
+        "behavior": "Create Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "create process on Linux"
+          }
+        ]
+      },
+      {
+        "id": "C0052",
+        "objective": "File System",
+        "behavior": "Writes File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "write file on Linux"
+          }
+        ]
+      },
+      {
+        "id": "E1082",
+        "objective": "Discovery",
+        "behavior": "System Information Discovery",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "query environment variable"
+          }
+        ]
+      },
+      {
+        "id": "C0051",
+        "objective": "File System",
+        "behavior": "Read File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "read file on Linux"
+          }
+        ]
+      },
+      {
+        "id": "B0023",
+        "objective": "Execution",
+        "behavior": "Install Additional Program",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "write and execute a file"
+          }
+        ]
+      },
+      {
+        "id": "C0001.006",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Receive Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "receive data on socket"
+          }
+        ]
+      },
+      {
+        "id": "B0030.002",
+        "objective": "Command and Control",
+        "behavior": "C2 Communication",
+        "method": "Receive Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "receive data"
+          }
+        ]
+      },
+      {
+        "id": "B0030.003",
+        "objective": "Command and Control",
+        "behavior": "C2 Communication",
+        "method": "Server to Client File Transfer",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "download and write a file"
+          }
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1082": [
+        {
+          "severity": "INFO",
+          "description": "query environment variable",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "query environment variable"
+            }
+          ]
+        }
+      ],
+      "T1129": [
+        {
+          "severity": "INFO",
+          "description": "link function at runtime on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "link function at runtime on Linux"
+            }
+          ]
+        }
+      ],
+      "T1033": [
+        {
+          "severity": "INFO",
+          "description": "get current user on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "get current user on Linux"
+            }
+          ]
+        }
+      ],
+      "T1105": [
+        {
+          "severity": "INFO",
+          "description": "download and write a file",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "download and write a file"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

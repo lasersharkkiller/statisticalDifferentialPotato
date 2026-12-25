@@ -1,0 +1,850 @@
+{
+  "data": {
+    "dns_lookups": [
+      {
+        "hostname": "api.snapcraft.io",
+        "resolved_ips": [
+          "185.125.190.105",
+          "185.125.190.106",
+          "185.125.190.110",
+          "185.125.190.109",
+          "185.125.190.108",
+          "185.125.190.107"
+        ]
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "move file",
+        "description": "host-interaction/file-system/move",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: rename"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: move file\n    namespace: host-interaction/file-system/move\n    authors:\n      - moritz.raabe@mandiant.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - File System::Move File [C0063]\n    examples:\n      - Practical Malware Analysis Lab 01-04.exe_:0x401350\n  features:\n    - or:\n      - api: kernel32.MoveFile\n      - api: kernel32.MoveFileEx\n      - api: MoveFileWithProgress\n      - api: MoveFileTransacted\n      - api: rename\n      - api: _wrename\n      - api: System.IO.FileInfo::MoveTo\n      - api: System.IO.File::Move\n      - basic block:\n        - and:\n          - number: 1 = FO_MOVE\n          - or:\n            - api: kernel32.SHFileOperation\n      - call:\n        - and:\n          - number: 1 = FO_MOVE\n          - api: kernel32.SHFileOperation\n"
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encode data using XOR",
+        "description": "data-manipulation/encoding/xor",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "tight loop",
+          "nzxor"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encode data using XOR\n    namespace: data-manipulation/encoding/xor\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: unsupported  # requires characteristic, Not features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Defense Evasion::Obfuscated Files or Information::Encoding-Standard Algorithm [E1027.m02]\n      - Data::Encode Data::XOR [C0026.002]\n    examples:\n      - 2D3EDC218A90F03089CC01715A9F047F:0x403D7E\n  features:\n    - and:\n      - characteristic: tight loop\n      - characteristic: nzxor\n      - not:\n        - description: filter for potential false positives\n        - or:\n          - or:\n            - description: unsigned bitwise negation operation (~i)\n            - number: 0xFFFFFFFF = bitwise negation for unsigned 32 bits\n            - number: 0xFFFFFFFFFFFFFFFF = bitwise negation for unsigned 64 bits\n          - or:\n            - description: signed bitwise negation operation (~i)\n            - number: 0x0FFFFFFF = bitwise negation for signed 32 bits\n            - number: 0x0FFFFFFFFFFFFFFF = bitwise negation for signed 64 bits\n          - or:\n            - description: Magic constants used in the implementation of strings functions.\n            # such as `strlen` and `strcat` in the Windows standard library:\n            # (((i - 0x81010101) ^ ~i) & 0x81010100)\n            ## 32 bits\n            - number: 0x7EFEFEFF = optimized string constant for 32 bits\n            - number: 0x81010101 = -0x81010101 = 0x7EFEFEFF\n            - number: 0x81010100 = 0x81010100 = ~0x7EFEFEFF\n            ## 64 bits\n            - number: 0x7EFEFEFEFEFEFEFF = optimized string constant for 64 bits\n            - number: 0x8101010101010101 = -0x8101010101010101 = 0x7EFEFEFEFEFEFEFF\n            - number: 0x8101010101010100 = 0x8101010101010100 = ~0x7EFEFEFEFEFEFEFF\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "change file permission on Linux",
+        "description": "host-interaction/file-system",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: fchmod"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: change file permission on Linux\n    namespace: host-interaction/file-system\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - File System::Set File Attributes [C0050]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x407C68\n  features:\n    - and:\n      - or:\n        - os: android\n        - os: linux\n      - or:\n        - api: chown\n        - api: fchown\n        - api: lchown\n        - api: fchownat\n        - api: chmod\n        - api: fchmod\n        - api: fchmodat\n"
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "get system information on Linux",
+        "description": "host-interaction/os/info",
+        "authors": [
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: sysconf"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: get system information on Linux\n    namespace: host-interaction/os/info\n    authors:\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n  features:\n    - and:\n      - os: linux\n      - or:\n        - api: sysconf\n        - and:\n          - api: system\n          - string: \"lshw\"\n        - api: sysinfo\n"
+      },
+      {
+        "id": "4",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "mehunhoff@google.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: exit"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process\n    namespace: host-interaction/process/terminate\n    authors:\n      - moritz.raabe@mandiant.com\n      - mehunhoff@google.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - C91887D861D9BD4A5872249B641BC9F9:0x401A77\n      - 9B7CCAA2AE6A5B96E3110EBCBC4311F6:0x10010307\n  features:\n    - or:\n      - api: System.Diagnostics.Process::Kill\n      - api: System.Diagnostics.Process::WaitForExit\n      - api: System.Diagnostics.Process::WaitForExitAsync\n      - api: System.Environment::Exit\n      - api: System.Windows.Forms.Application::Exit\n      - api: exit\n      - api: Exit\n      - api: RstrtMgr.RmShutdown\n      - and:\n        - os: linux\n        - api: exit_group\n      - and:\n        - optional:\n          - match: open process\n        - or:\n          - api: kernel32.TerminateProcess\n          - api: ntdll.NtTerminateProcess\n          - api: kernel32.ExitProcess\n          - api: ZwTerminateProcess\n"
+      },
+      {
+        "id": "5",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write file on Linux",
+        "description": "host-interaction/file-system/write",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: write"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write file on Linux\n    namespace: host-interaction/file-system/write\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n    mbc:\n      - File System::Writes File [C0052]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x401E14\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: fputc\n        - api: fputs\n        - api: putc\n        - api: write\n        - api: fputwc\n        - api: putwc\n        - api: fputws\n        - api: fwrite\n        - api: putwchar\n        - api: dprintf\n        - api: vdprintf\n        - api: fprintf\n        - api: vfprintf\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create process on Linux",
+        "description": "host-interaction/process/create",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: posix_spawnp"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create process on Linux\n    namespace: host-interaction/process/create\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Create Process [C0017]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x40236D\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: execve\n        - and:\n          - match: execute syscall\n          - arch: aarch64\n          - number: 0xdd = execve\n        - api: execl\n        - api: execlp\n        - api: execle\n        - api: execv\n        - api: execvp\n        - api: execvpe\n        - api: posix_spawn\n        - api: posix_spawnp\n        - api: popen\n        - api: fork\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create directory",
+        "description": "host-interaction/file-system/create",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: mkdir"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create directory\n    namespace: host-interaction/file-system/create\n    authors:\n      - moritz.raabe@mandiant.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - File System::Create Directory [C0046]\n    examples:\n      - Practical Malware Analysis Lab 17-02.dll_:0x10008f62\n      - 692f7fd6d198e804d6af98eb9e390d61:0x6000003\n  features:\n    - or:\n      - api: kernel32.CreateDirectory\n      - api: kernel32.CreateDirectoryEx\n      - api: kernel32.CreateDirectoryTransacted\n      - api: NtCreateDirectoryObject\n      - api: ZwCreateDirectoryObject\n      - api: SHCreateDirectory\n      - api: SHCreateDirectoryEx\n      - api: mkdir\n      - api: _mkdir\n      - api: _wmkdir\n      - api: System.IO.Directory::CreateDirectory\n      - api: System.IO.DirectoryInfo::Create\n      - api: System.IO.DirectoryInfo::CreateSubdirectory\n"
+      },
+      {
+        "id": "8",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "reference analysis tools strings",
+        "description": "anti-analysis",
+        "authors": [
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "regex: /frida(\\.exe)?/i"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: reference analysis tools strings\n    namespace: anti-analysis\n    authors:\n      - mehunhoff@google.com\n    scopes:\n      static: file\n      dynamic: file\n    mbc:\n      - Discovery::Analysis Tool Discovery::Process detection [B0013.001]\n    references:\n      - https://github.com/LordNoteworthy/al-khaser/blob/master/al-khaser/AntiAnalysis/process.cpp\n    examples:\n      - al-khaser_x86.exe_\n  features:\n    - or:\n      - string: /ollydbg(\\.exe)?/i\n      - string: /ProcessHacker(\\.exe)?/i\n      - string: /tcpview(\\.exe)?/i\n      - string: /autoruns(\\.exe)?/i\n      - string: /autorunsc(\\.exe)?/i\n      - string: /filemon(\\.exe)?/i\n      - string: /procmon(\\.exe)?/i\n      - string: /regmon(\\.exe)?/i\n      - string: /procexp(\\.exe)?/i\n      - string: /(?<!\\w)ida[gqtuw]?(\\.exe)?$/i\n      - string: /ida[gqtuw]?64(\\.exe)?$/i\n      - string: /ImmunityDebugger(\\.exe)?/i\n      - string: /Wireshark(\\.exe)?/i\n      - string: /dumpcap(\\.exe)?/i\n      - string: /HookExplorer(\\.exe)?/i\n      - string: /ImportREC(\\.exe)?/i\n      - string: /PETools(\\.exe)?/i\n      - string: /LordPE(\\.exe)?/i\n      - string: /SysInspector(\\.exe)?/i\n      - string: /proc_analyzer(\\.exe)?/i\n      - string: /sysAnalyzer(\\.exe)?/i\n      - string: /sniff_hit(\\.exe)?/i\n      - string: /windbg(\\.exe)?/i\n      - string: /joeboxcontrol(\\.exe)?/i\n      - string: /joeboxserver(\\.exe)?/i\n      - string: /ResourceHacker(\\.exe)?/i\n      - string: /x32dbg(\\.exe)?/i\n      - string: /x64dbg(\\.exe)?/i\n      - string: /Fiddler(\\.exe)?/i\n      - string: /httpdebugger(\\.exe)?/i\n      - string: /fakenet(\\.exe)?/i\n      - string: /netmon(\\.exe)?/i\n      - string: /WPE PRO(\\.exe)?/i\n      - string: /decompile(\\.exe)?/i\n      - string: /scylla/i\n      - string: /megadumper/i\n      - string: /apdagent(\\.exe)?/i\n      - string: /apimonitor(\\.exe)?/i\n      - string: /azurearcsystray(\\.exe)?/i\n      - string: /binaryninja(\\.exe)?/i\n      - string: /burpsuite(\\.exe)?/i\n      - string: /charles\\.exe/i\n      - string: /cutter(\\.exe)?/i\n      - string: /dbgx\\.shell(\\.exe)?/i\n      - string: /df5serv(\\.exe)?/i\n      - string: /frida(\\.exe)?/i\n      - string: /httpanalyzerv7(\\.exe)?/i\n      - string: /httpdebuggerui(\\.exe)?/i\n      - string: /netcat(\\.exe)?/i\n      - string: /pin\\.exe/i\n      - string: /prl_tools(\\.exe)?/i\n      - string: /qemu-ga(\\.exe)?/i\n      - string: /rammap(\\.exe)?/i\n      - string: /rammap64(\\.exe)?/i\n      - string: /rdpclip(\\.exe)?/i\n      - string: /tasklist/i\n      - string: /cred-store(\\.exe)?/i\n      - string: /decoder\\.exe/i\n      - string: /dnspy(\\.exe)?/i\n      - string: /drrun(\\.exe)?/i\n      - string: /dumpit(\\.exe)?/i\n      - string: /frida-inject(\\.exe)?/i\n      - string: /frida-server(\\.exe)?/i\n      - string: /gdb\\.exe/i\n      - string: /httpdebuggersvc(\\.exe)?/i\n      - string: /ilspy(\\.exe)?/i\n      - string: /inetsim(\\.exe)?/i\n      - string: /ksdumper(\\.exe)?/i\n      - string: /ksdumperclient(\\.exe)?/i\n      - string: /mitmdump(\\.exe)?/i\n      - string: /pestudio(\\.exe)?/i\n      - string: /private-cloud-proxy(\\.exe)?/i\n      - string: /process\\.exe/i\n      - string: /r2\\.exe/i\n      - string: /rekall(\\.exe)?/i\n      - string: /tcpdump(\\.exe)?/i\n      - string: /windasm(\\.exe)?/i\n      - string: /x32dbgn(\\.exe)?/i\n",
+        "refs": [
+          {
+            "ref": "https://github.com/LordNoteworthy/al-khaser/blob/master/al-khaser/AntiAnalysis/process.cpp"
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "delete file on Linux",
+        "description": "host-interaction/file-system/delete",
+        "authors": [
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: unlink"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: delete file on Linux\n    namespace: host-interaction/file-system/delete\n    authors:\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - File System::Delete File [C0047]\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: unlink\n        - api: unlinkat\n"
+      },
+      {
+        "id": "10",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "map or unmap memory on Linux",
+        "description": "host-interaction/memory",
+        "authors": [
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: munmap"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: map or unmap memory on Linux\n    namespace: host-interaction/memory\n    authors:\n      - mehunhoff@google.com\n    scopes:\n      static: function\n      dynamic: call\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: mmap\n        - api: munmap\n"
+      },
+      {
+        "id": "13",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "query environment variable",
+        "description": "host-interaction/environment-variable",
+        "authors": [
+          "michael.hunhoff@mandiant.com",
+          "@_re_fox"
+        ],
+        "match_data": [
+          "api: getenv"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: query environment variable\n    namespace: host-interaction/environment-variable\n    authors:\n      - michael.hunhoff@mandiant.com\n      - \"@_re_fox\"\n    scopes:\n      static: function\n      dynamic: call\n    att&ck:\n      - Discovery::System Information Discovery [T1082]\n    mbc:\n      - Discovery::System Information Discovery [E1082]\n    examples:\n      - Practical Malware Analysis Lab 14-02.exe_:0x401880\n      - 0761142efbda6c4b1e801223de723578:0x65483490\n  features:\n    - or:\n      - api: kernel32.GetEnvironmentVariable\n      - api: kernel32.GetEnvironmentStrings\n      - api: kernel32.ExpandEnvironmentStrings\n      - api: msvcr90.getenv\n      - api: msvcrt.getenv\n      - api: System.Environment::GetEnvironmentVariable\n      - api: System.Environment::GetEnvironmentVariables\n      - api: System.Environment::ExpandEnvironmentVariables\n"
+      },
+      {
+        "id": "14",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "read file on Linux",
+        "description": "host-interaction/file-system/read",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: fopen64",
+          "api: getdelim",
+          "api: fgets"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: read file on Linux\n    namespace: host-interaction/file-system/read\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - File System::Read File [C0051]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x4059AD\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - optional:\n        - match: create or open file\n      - or:\n        - api: fgetc\n        - api: fgets\n        - api: getc\n        - api: getchar\n        - api: read\n        - api: getline\n        - api: getdelim\n        - api: fgetwc\n        - api: getwc\n        - api: fscanf\n        - api: vfscanf\n        - api: fread\n"
+      },
+      {
+        "id": "reads_files",
+        "name": "reads_files",
+        "description": "Reads files from disk",
+        "match_data": [
+          "{\"ReadFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "writes_files",
+        "name": "writes_files",
+        "description": "Writes to files on disk",
+        "match_data": [
+          "{\"WriteFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "4049",
+        "description": "Uses the \"uname\" system call to query kernel version information (possible evasion)",
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "7033",
+        "description": "Tries to connect to HTTP servers, but all servers are down (expired dropper behavior)",
+        "match_data": [
+          "192.168.122.100:57092 -> 169.254.169.254:80"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "clean1.lin@0/0@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "7035",
+        "description": "All HTTP servers contacted by the sample do not answer. The sample is likely an old dropper which does no longer work.",
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4044",
+        "description": "Creates hidden files and/or directories",
+        "match_data": [
+          "/home/lonestar/.Xdefaults-buffalo",
+          "/home/lonestar/.drirc"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5000",
+        "description": "Non-zero exit code suggests an error during the execution. Lookup the error code for hints.",
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "238",
+        "description": "URLs found in memory or binary data",
+        "match_data": [
+          "https://bugs.launchpad.net/ubuntu/"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "7021",
+        "description": "Connects to IPs without corresponding DNS lookups",
+        "match_data": [
+          "169.254.169.254"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells",
+      "/etc/drirc",
+      "/etc/locale.alias",
+      "/home/lonestar/.Xdefaults-buffalo",
+      "/home/lonestar/.drirc",
+      "/lib/haswell/libdxcore.so",
+      "/lib/haswell/x86_64/libdxcore.so",
+      "/lib/tls/haswell/libdxcore.so",
+      "/lib/tls/haswell/x86_64/libdxcore.so",
+      "/lib/tls/libdxcore.so",
+      "/lib/tls/x86_64/libdxcore.so",
+      "/proc/filesystems",
+      "/run/user/1000/gdm/Xauthority",
+      "/sys/devices/system/cpu",
+      "/usr/lib/haswell/libdxcore.so",
+      "/usr/lib/haswell/x86_64/libdxcore.so",
+      "/usr/lib/libdxcore.so",
+      "/usr/lib/tls/haswell/libdxcore.so",
+      "/usr/lib/tls/haswell/x86_64/libdxcore.so",
+      "/usr/lib/tls/libdxcore.so",
+      "/usr/lib/tls/x86_64/libdxcore.so",
+      "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache",
+      "/usr/share/X11/locale/en_US.UTF-8/XLC_LOCALE",
+      "/usr/share/X11/locale/locale.alias",
+      "/usr/share/X11/locale/locale.dir",
+      "/usr/share/drirc.d",
+      "/usr/share/drirc.d/00-mesa-defaults.conf",
+      "/usr/share/locale/en.UTF-8/LC_MESSAGES/xfce4-screensaver.mo",
+      "/usr/share/locale/en.utf8/LC_MESSAGES/xfce4-screensaver.mo",
+      "/usr/share/locale/en_US.UTF-8/LC_MESSAGES/xfce4-screensaver.mo",
+      "/usr/share/locale/en_US.utf8/LC_MESSAGES/xfce4-screensaver.mo",
+      "/usr/share/locale/en_US/LC_MESSAGES/xfce4-screensaver.mo",
+      "/usr/share/locale/locale.alias"
+    ],
+    "processes_list": [
+      {
+        "process_id": "2284",
+        "name": "xterm -hold -e sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81"
+      },
+      {
+        "process_id": "2286",
+        "parent_process_id": "2284",
+        "name": "sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "parent_name": "xterm -hold -e sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "ancestor_names": [
+          "xterm -hold -e sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81"
+        ]
+      },
+      {
+        "process_id": "2287",
+        "parent_process_id": "2286",
+        "name": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "parent_name": "sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "ancestor_names": [
+          "sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+          "xterm -hold -e sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81"
+        ]
+      },
+      {
+        "process_id": "3550",
+        "name": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81"
+      },
+      {
+        "process_id": "3561",
+        "name": "/usr/bin/python3.8 -"
+      },
+      {
+        "process_id": "3563",
+        "name": "/usr/libexec/xfce4-screensaver-gl-helper",
+        "files_opened": [
+          "/etc/drirc",
+          "/etc/locale.alias",
+          "/home/lonestar/.Xdefaults-buffalo",
+          "/home/lonestar/.drirc",
+          "/lib/haswell/libdxcore.so",
+          "/lib/haswell/x86_64/libdxcore.so",
+          "/lib/tls/haswell/libdxcore.so",
+          "/lib/tls/haswell/x86_64/libdxcore.so",
+          "/lib/tls/libdxcore.so",
+          "/lib/tls/x86_64/libdxcore.so",
+          "/proc/filesystems",
+          "/run/user/1000/gdm/Xauthority",
+          "/sys/devices/system/cpu",
+          "/usr/lib/haswell/libdxcore.so",
+          "/usr/lib/haswell/x86_64/libdxcore.so",
+          "/usr/lib/libdxcore.so",
+          "/usr/lib/tls/haswell/libdxcore.so",
+          "/usr/lib/tls/haswell/x86_64/libdxcore.so",
+          "/usr/lib/tls/libdxcore.so",
+          "/usr/lib/tls/x86_64/libdxcore.so",
+          "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache",
+          "/usr/share/X11/locale/en_US.UTF-8/XLC_LOCALE",
+          "/usr/share/X11/locale/locale.alias",
+          "/usr/share/X11/locale/locale.dir",
+          "/usr/share/drirc.d",
+          "/usr/share/drirc.d/00-mesa-defaults.conf",
+          "/usr/share/locale/en.UTF-8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en.utf8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en_US.UTF-8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en_US.utf8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en_US/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/locale.alias"
+        ]
+      }
+    ],
+    "memory_pattern_urls": [
+      "https://bugs.launchpad.net/ubuntu/"
+    ],
+    "verdicts": [
+      "CLEAN"
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0"
+    ],
+    "memory_dumps": [
+      {
+        "file_name": "2281.dmp",
+        "size": "1091",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "2284.dmp",
+        "process": "/usr/bin/xterm",
+        "size": "14659",
+        "base_address": "282584257676671"
+      },
+      {
+        "file_name": "3550.1.00007ffdb08bc000.00007ffdb08bd000.r-x.sdmp",
+        "process": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "size": "4096",
+        "base_address": "140727565406208",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.00007f3d71146000.00007f3d7114c000.rw-.sdmp",
+        "process": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "size": "24576",
+        "base_address": "139901866917888",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.000055bbcc8f6000.000055bbcc930000.r-x.sdmp",
+        "process": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "size": "237568",
+        "base_address": "94265079431168",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.000055bbcc939000.000055bbcc943000.rw-.sdmp",
+        "process": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "size": "40960",
+        "base_address": "94265079508992",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.00007f3d71192000.00007f3d71193000.rw-.sdmp",
+        "process": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "size": "4096",
+        "base_address": "139901867208704",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      },
+      {
+        "file_name": "3550.1.00007ffdb087e000.00007ffdb089f000.rw-.sdmp",
+        "process": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "size": "135168",
+        "base_address": "140727565283328",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "3550"
+      }
+    ],
+    "verdict_confidence": 99,
+    "tags": [
+      "DETECT_DEBUG_ENVIRONMENT"
+    ],
+    "ja3_digests": [
+      "473cd7cb9faa642487833865d516e578"
+    ],
+    "processes_created": [
+      "xterm -hold -e sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+      "sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+      "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+      "/usr/bin/python3.8 -",
+      "/usr/libexec/xfce4-screensaver-gl-helper"
+    ],
+    "memory_pattern_domains": [
+      "bugs.launchpad.net"
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encode data using XOR",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "get system information on Linux",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "query environment variable",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "13"
+          }
+        ]
+      },
+      {
+        "id": "T1564.001",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Creates hidden files, links and/or directories",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4044"
+          }
+        ]
+      },
+      {
+        "id": "T1518.001",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Uses the \"uname\" system call to query kernel version information (possible evasion)",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4049"
+          }
+        ]
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0063",
+        "objective": "File System",
+        "behavior": "Move File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "E1027.m02",
+        "objective": "Defense Evasion",
+        "behavior": "Obfuscated Files or Information",
+        "method": "Encoding-Standard Algorithm",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0026.002",
+        "objective": "Data",
+        "behavior": "Encode Data",
+        "method": "XOR",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0050",
+        "objective": "File System",
+        "behavior": "Set File Attributes",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4"
+          }
+        ]
+      },
+      {
+        "id": "C0052",
+        "objective": "File System",
+        "behavior": "Writes File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "5"
+          }
+        ]
+      },
+      {
+        "id": "C0017",
+        "objective": "Process",
+        "behavior": "Create Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "C0046",
+        "objective": "File System",
+        "behavior": "Create Directory",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "7"
+          }
+        ]
+      },
+      {
+        "id": "B0013.001",
+        "objective": "Discovery",
+        "behavior": "Analysis Tool Discovery",
+        "method": "Process detection",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "8"
+          }
+        ]
+      },
+      {
+        "id": "C0047",
+        "objective": "File System",
+        "behavior": "Delete File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "9"
+          }
+        ]
+      },
+      {
+        "id": "E1082",
+        "objective": "Discovery",
+        "behavior": "System Information Discovery",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "13"
+          }
+        ]
+      },
+      {
+        "id": "C0051",
+        "objective": "File System",
+        "behavior": "Read File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "14"
+          }
+        ]
+      },
+      {
+        "id": "OC0006"
+      },
+      {
+        "id": "C0005.001"
+      },
+      {
+        "id": "C0002"
+      }
+    ],
+    "ip_traffic": [
+      {
+        "destination_ip": "185.125.190.107",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "185.125.190.106",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "169.254.169.254",
+        "destination_port": 80,
+        "transport_layer_protocol": "TCP"
+      }
+    ],
+    "text_highlighted": [
+      "",
+      "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.36' not found (required by /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81)",
+      "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_ABI_DT_RELR' not found (required by /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81)",
+      "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.33' not found (required by /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81)",
+      "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.34' not found (required by /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81)",
+      "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found (required by /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81)"
+    ],
+    "command_executions": [
+      "/usr/libexec/xfce4-screensaver-gl-helper"
+    ],
+    "processes_tree": [
+      {
+        "process_id": "2284",
+        "name": "xterm -hold -e sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+        "children": [
+          {
+            "process_id": "2286",
+            "name": "sh -c /tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81",
+            "children": [
+              {
+                "process_id": "2287",
+                "name": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "3550",
+        "name": "/tmp/3b1ae1949fb3c974f6ccbe51a0ee4baa9bae90842d9f65133e7dd08dac81"
+      },
+      {
+        "process_id": "3561",
+        "name": "/usr/bin/python3.8 -"
+      },
+      {
+        "process_id": "3563",
+        "name": "/usr/libexec/xfce4-screensaver-gl-helper",
+        "files_opened": [
+          "/etc/drirc",
+          "/etc/locale.alias",
+          "/home/lonestar/.Xdefaults-buffalo",
+          "/home/lonestar/.drirc",
+          "/lib/haswell/libdxcore.so",
+          "/lib/haswell/x86_64/libdxcore.so",
+          "/lib/tls/haswell/libdxcore.so",
+          "/lib/tls/haswell/x86_64/libdxcore.so",
+          "/lib/tls/libdxcore.so",
+          "/lib/tls/x86_64/libdxcore.so",
+          "/proc/filesystems",
+          "/run/user/1000/gdm/Xauthority",
+          "/sys/devices/system/cpu",
+          "/usr/lib/haswell/libdxcore.so",
+          "/usr/lib/haswell/x86_64/libdxcore.so",
+          "/usr/lib/libdxcore.so",
+          "/usr/lib/tls/haswell/libdxcore.so",
+          "/usr/lib/tls/haswell/x86_64/libdxcore.so",
+          "/usr/lib/tls/libdxcore.so",
+          "/usr/lib/tls/x86_64/libdxcore.so",
+          "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache",
+          "/usr/share/X11/locale/en_US.UTF-8/XLC_LOCALE",
+          "/usr/share/X11/locale/locale.alias",
+          "/usr/share/X11/locale/locale.dir",
+          "/usr/share/drirc.d",
+          "/usr/share/drirc.d/00-mesa-defaults.conf",
+          "/usr/share/locale/en.UTF-8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en.utf8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en_US.UTF-8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en_US.utf8/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/en_US/LC_MESSAGES/xfce4-screensaver.mo",
+          "/usr/share/locale/locale.alias"
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1027": [
+        {
+          "severity": "INFO",
+          "description": "encode data using XOR",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "T1082": [
+        {
+          "severity": "INFO",
+          "description": "get system information on Linux",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "severity": "INFO",
+          "description": "query environment variable",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "13"
+            }
+          ]
+        }
+      ],
+      "T1564.001": [
+        {
+          "severity": "INFO",
+          "description": "Creates hidden files, links and/or directories",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4044"
+            }
+          ]
+        }
+      ],
+      "T1518.001": [
+        {
+          "severity": "INFO",
+          "description": "Uses the \"uname\" system call to query kernel version information (possible evasion)",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4049"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -119,7 +119,14 @@ function Build-VTFidelityIndex {
         # Malware-exclusive indicators still score ~100; features common in
         # goodware no longer can. Pass -NoEffectSizeWeighting to reproduce the
         # legacy saturating RiskScore for A/B comparison.
-        [switch]$NoEffectSizeWeighting
+        [switch]$NoEffectSizeWeighting,
+
+        # PLATFORM SPLIT (default ON). Behaviour is rated against files that ran on
+        # the same platform. With one shared goodware total, adding Linux goodware
+        # made ordinary Windows behaviour look rare in goodware (T1059 went from 0
+        # to 1 point when the router firmware was added). Pass -NoPlatformSplit to
+        # reproduce the shared totals for A/B comparison.
+        [switch]$NoPlatformSplit
     )
 
     if (-not [System.IO.Path]::IsPathRooted($BaselineRoot)) {
@@ -186,6 +193,15 @@ function Build-VTFidelityIndex {
     $script:_vtfi_procSigners = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
     $script:_vtfi_procDirs    = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
     $script:_vtfi_maxLN       = $MaxLegitNames
+    # Signer lists feed elasticPotato's "SIGNER MISMATCH" check, so a name gets one only
+    # when the evidence is solid: enough signed copies, few unsigned ones, and not a
+    # generic name shared by many publishers. Measured on 9,583 known-good .exe files
+    # (list built from half, tested on the other half): false alarms fell from 27% to 6%
+    # of the files checked, compared with listing every publisher seen.
+    $script:_vtfi_procSignSeen       = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)  # name -> int[2] signed, unsigned
+    $script:_vtfi_maxSigners         = 5
+    $script:_vtfi_minSignedCopies    = 2
+    $script:_vtfi_maxUnsignedPerSign = 0.25
 
     # Sandbox-artifact scrubber state (process-baseline D field).
     $script:_vtfi_scrubDropped = 0                 # total sandbox-artifact paths rejected
@@ -216,6 +232,10 @@ function Build-VTFidelityIndex {
         ([System.Text.RegularExpressions.RegexOptions]::Compiled -bor [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
     )
 
+    # Reports whose reading stopped early: '<category>/<Antivirus|Other>' -> count.
+    $script:_vtfi_cutShort   = @{}
+    $script:_vtfi_cutShortEx = [System.Collections.Generic.List[string]]::new()
+
     # Corpus-wide M / G totals (incremented once per processed file)
     $script:_vtfi_Mtotal = 0
     $script:_vtfi_Gtotal = 0
@@ -244,6 +264,21 @@ function Build-VTFidelityIndex {
     # -NoEffectSizeWeighting parameter for the full rationale.
     $script:_vtfi_effectSize = -not $NoEffectSizeWeighting
 
+    # Platform split state. Most samples are Windows-only, so only the exceptions are
+    # stored: 'dim|value' -> int[6] = malicious (linux-only, both, unknown), then the
+    # same three for goodware. Windows = total - linux-only - unknown.
+    # "Linux" here includes macOS and Android.
+    $script:_vtfi_platSplit = -not $NoPlatformSplit
+    $script:_vtfi_plat      = [System.Collections.Hashtable]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $script:_vtfi_platIdx   = -1     # current sample: -1 windows-only, 0 linux-only, 1 both, 2 unknown
+    $script:_vtfi_platFiles = [ordered]@{ MalWindows = 0; MalLinux = 0; MalUnknown = 0; GoodWindows = 0; GoodLinux = 0; GoodUnknown = 0 }
+    $script:_vtfi_winTypes = [System.Collections.Generic.HashSet[string]]::new(
+        [string[]]@('peexe','pedll','pesys','neexe','mz','com','msi','msp','msix','appx','cab','cat','lnk','bat','cmd','powershell','vba','vbscript','hta','reg'),
+        [System.StringComparer]::OrdinalIgnoreCase)
+    $script:_vtfi_linTypes = [System.Collections.Generic.HashSet[string]]::new(
+        [string[]]@('elf','shell','deb','rpm','macho','dmg','pkg','android','apk'),
+        [System.StringComparer]::OrdinalIgnoreCase)
+
     # -------------------------------------------------------------------------
     # Test-IsSandboxArtifactPath: returns $true if $Path is a VT sandbox
     # detonation-VM artifact that must not enter the process-baseline D field.
@@ -260,7 +295,7 @@ function Build-VTFidelityIndex {
     }
 
     function Update-ProcBaseline {
-        param([string]$Name, [string]$FullPath, [bool]$IsMalicious, [string]$Signer)
+        param([string]$Name, [string]$FullPath, [bool]$IsMalicious, [bool]$TrustFolder)
         if (-not $Name -or $Name.Length -lt 2) { return }
         if ($IsMalicious) {
             $script:_vtfi_procM[$Name] = [int]($script:_vtfi_procM[$Name]) + 1
@@ -270,8 +305,7 @@ function Build-VTFidelityIndex {
                 $dir = [System.IO.Path]::GetDirectoryName($FullPath).ToLower().TrimEnd('\')
                 # Reject VT sandbox-VM artifact paths BEFORE the length gate: e.g. bare '%samplepath%'
                 # (len 12) would otherwise slip past. The goodware count above stands (the process WAS
-                # seen in goodware) - only the untrusted directory string is dropped. Signer branch is
-                # also skipped: a sandbox-only observation should not seed Signers from this call.
+                # seen in goodware) - only the untrusted directory string is dropped.
                 # HOT PATH: called ~once per processes_created entry across ~500k behavior JSONs. Skip
                 # the Test-IsSandboxArtifactPath wrapper (function-call overhead ~10-50us per call
                 # x millions of calls) and hit the compiled regex directly. Test-IsSandboxArtifactPath
@@ -281,21 +315,35 @@ function Build-VTFidelityIndex {
                     $script:_vtfi_scrubProcs[$Name] = [int]($script:_vtfi_scrubProcs[$Name]) + 1
                     return
                 }
-                if ($dir -and $dir.Length -gt 2) {
-                    $existing = $script:_vtfi_procDirs[$Name]
-                    $parts = if ($existing) { $existing -split '\|' } else { @() }
-                    if ($parts.Count -lt 10 -and $dir -notin $parts) {
-                        $script:_vtfi_procDirs[$Name] = ($parts + $dir) -join '|'
+                # Every folder is kept: a cut-off list makes the folders left out look like
+                # masquerading (setup.exe legitimately runs from hundreds).
+                if ($TrustFolder -and $dir -and $dir.Length -gt 2) {
+                    $set = $script:_vtfi_procDirs[$Name]
+                    if ($null -eq $set) {
+                        $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+                        $script:_vtfi_procDirs[$Name] = $set
                     }
+                    [void]$set.Add($dir)
                 }
             }
-            if ($Signer) {
-                $existing = $script:_vtfi_procSigners[$Name]
-                $parts = if ($existing) { $existing -split '\|' } else { @() }
-                if ($parts.Count -lt 5 -and $Signer -notin $parts) {
-                    $script:_vtfi_procSigners[$Name] = ($parts + $Signer) -join '|'
-                }
-            }
+        }
+    }
+
+    # Records one known-good file called $Name: its publisher, or that it is unsigned.
+    # Call it only for the file itself, never for programs it launches.
+    function Update-ProcSigner {
+        param([string]$Name, [string]$Signer, [bool]$IsUnsigned)
+        if (-not $Signer -and -not $IsUnsigned) { return }
+        $seen = $script:_vtfi_procSignSeen[$Name]
+        if ($null -eq $seen) { $seen = [int[]]::new(2); $script:_vtfi_procSignSeen[$Name] = $seen }
+        if ($IsUnsigned) { $seen[1]++; return }
+        $seen[0]++
+        $existing = $script:_vtfi_procSigners[$Name]
+        $parts = @(if ($existing) { $existing -split '\|' })
+        # One more than the emit limit, so the emitter can tell "exactly at the limit"
+        # from "too many publishers use this name".
+        if ($parts.Count -le $script:_vtfi_maxSigners -and $Signer -notin $parts) {
+            $script:_vtfi_procSigners[$Name] = ($parts + $Signer) -join '|'
         }
     }
 
@@ -327,9 +375,11 @@ function Build-VTFidelityIndex {
         if ($IsMalicious) {
             $script:_vtfi_malObs[$k] = [int]($script:_vtfi_malObs[$k]) + 1
             if ($countIt) { $script:_vtfi_mal[$k] = [int]($script:_vtfi_mal[$k]) + 1 }
+            $slot = $script:_vtfi_platIdx
         } else {
             $script:_vtfi_goodObs[$k] = [int]($script:_vtfi_goodObs[$k]) + 1
             if ($countIt) { $script:_vtfi_good[$k] = [int]($script:_vtfi_good[$k]) + 1 }
+            $slot = $script:_vtfi_platIdx + 3
             if ($LegitName) {
                 if (-not $script:_vtfi_legit.ContainsKey($k)) {
                     $script:_vtfi_legit[$k] = [System.Collections.Generic.List[string]]::new()
@@ -339,6 +389,11 @@ function Build-VTFidelityIndex {
                     [void]$ln.Add($LegitName)
                 }
             }
+        }
+        if ($countIt -and $script:_vtfi_platIdx -ge 0 -and $script:_vtfi_staticDims -notcontains $Dimension) {
+            $pc = $script:_vtfi_plat[$k]
+            if ($null -eq $pc) { $pc = [int[]]::new(6); $script:_vtfi_plat[$k] = $pc }
+            $pc[$slot]++
         }
     }
 
@@ -380,6 +435,43 @@ function Build-VTFidelityIndex {
         return "Undetermined"
     }
 
+    # -----------------------------------------------------------------------
+    # Get-TrustedSigner: publisher of a validly signed file, or "". VT's
+    # signature_info has no 'subject'; 'signers' is one string holding the whole
+    # chain, publisher first: 'Contoso Ltd; Some CA; Some Root'.
+    # -----------------------------------------------------------------------
+    function Get-TrustedSigner {
+        param($SignatureInfo, [string]$CertStatus)
+        if (-not $SignatureInfo -or $CertStatus -notin @('SignedVerified','CatalogSigned')) { return "" }
+        $first = @($SignatureInfo.signers)[0]
+        if (-not $first) { return "" }
+        $name = if ($first -isnot [string] -and $first.PSObject.Properties['name']) { "$($first.name)" } else { "$first" }
+        return (($name -split ';')[0] -replace '[|\s]+', ' ').Trim()
+    }
+
+    # Which platform a behaviour report describes (index into the _vtfi_plat slots).
+    # The file type decides where it is conclusive; scripts, archives and Java run
+    # anywhere, so those go by the file and program names the sandbox recorded. (Many
+    # source files were only opened with wscript.exe, which shows in the process lists.)
+    function Get-SamplePlatformIndex {
+        param([string]$TypeTag, $Data)
+        if ($TypeTag) {
+            if ($script:_vtfi_winTypes.Contains($TypeTag)) { return -1 }
+            if ($script:_vtfi_linTypes.Contains($TypeTag)) { return 0 }
+        }
+        $w = [bool]($Data.registry_keys_opened -or $Data.registry_keys_set -or $Data.registry_keys_deleted)
+        $x = $false
+        foreach ($field in 'files_opened','files_written','files_deleted','files_attribute_changed','modules_loaded','processes_created','processes_terminated','processes_list','processes_tree') {
+            $paths = @(if ($field -eq 'processes_tree') { $Data.processes_tree.name } else { $Data.$field })
+            if (-not $w -and ($paths -match '^"?([a-z]:\\|%[a-z]+%|[^\s"/]+\.exe\b)').Count) { $w = $true }
+            if (-not $x -and ($paths -match '^"?/(usr|proc|etc|bin|sbin|lib|lib64|tmp|var|dev|home|sys|run|opt|root)/').Count) { $x = $true }
+            if ($w -and $x) { return 1 }
+        }
+        if ($w) { return -1 }
+        if ($x) { return 0 }
+        return 2
+    }
+
     function Get-CertPublisher {
         param($SignatureInfo)
         if (-not $SignatureInfo) { return "" }
@@ -402,7 +494,10 @@ function Build-VTFidelityIndex {
             if ($sub -match '(?i)CN\s*=\s*([^,]+)') { $name = $Matches[1] }
             else { $name = $sub }
         }
-        if (-not $name) { return "" }
+        # VT's 'signers' is one string with the whole chain ('Contoso Ltd; Some CA; Some
+        # Root'). Only the first name is the publisher, and it is what a host reports.
+        $name = ($name -split ';')[0]
+        if (-not $name.Trim()) { return "" }
         $name = $name.ToLowerInvariant().TrimEnd(',', '.', ';', ' ').Trim()
         $name = ($name -replace '\s+', ' ')
         return $name
@@ -731,6 +826,10 @@ function Build-VTFidelityIndex {
         $files = Get-ChildItem $catPath -Filter "*.json" -Recurse -ErrorAction SilentlyContinue
         $totalFiles += $files.Count
         $isMalicious = $malCats -contains $cat
+        # apt-master-intel is malware that is counted as goodware for SCORING only (it
+        # supplies most of the ordinary OS behaviour). Its folders and signers must never
+        # become trusted: that listed AppData\Roaming as a normal home of svchost.exe.
+        $trustSample = -not $isMalicious -and $cat -ne 'apt-master-intel'
         $processed = 0
 
         # Pre-cache the main-JSON index for THIS cat: one recursive Get-ChildItem
@@ -751,6 +850,7 @@ function Build-VTFidelityIndex {
             # Item 2: one sample = one document. Must be cleared before any
             # Update-Index call for this file so M/G count samples.
             $script:_vtfi_seen.Clear()
+            $script:_vtfi_platIdx = -1
             # Corpus totals: 1 file = 1 increment, regardless of which dims fire
             if ($isMalicious) { $script:_vtfi_Mtotal++ }
             else {
@@ -783,10 +883,12 @@ function Build-VTFidelityIndex {
                     if ($isWrapped) { $d = $d.attributes }
                 }
 
+                $hasBeh = $false
                 if ($d) {
                     foreach ($prop in $d.PSObject.Properties) {
                         if ($prop.Name -ne "verdicts") {
                             if ($isMalicious) { $script:_vtfi_MtotalBeh++ } else { $script:_vtfi_GtotalBeh++ }
+                            $hasBeh = $true
                             break
                         }
                     }
@@ -819,13 +921,9 @@ function Build-VTFidelityIndex {
                     if ($attr.signature_info) {
                         $certStatus = Get-CertStatus -SignatureInfo $attr.signature_info
                         $certPub    = Get-CertPublisher -SignatureInfo $attr.signature_info
-                        if ($attr.signature_info.subject) { $legitSigner = "$($attr.signature_info.subject)" }
-                    }
-                    if (-not $legitSigner -and $attr.code_signing_results) {
-                        $vr = $attr.code_signing_results |
-                              Where-Object { $_.result -eq "valid" -or $_.result -eq "signed" } |
-                              Select-Object -First 1
-                        if ($vr -and $vr.subject) { $legitSigner = "$($vr.subject)" }
+                        if ($trustSample) {
+                            $legitSigner = Get-TrustedSigner -SignatureInfo $attr.signature_info -CertStatus $certStatus
+                        }
                     }
                     if ($attr.meaningful_name)            { $legitName = "$($attr.meaningful_name)" }
                     elseif ($attr.names -and $attr.names.Count -gt 0) { $legitName = "$($attr.names[0])" }
@@ -878,11 +976,26 @@ function Build-VTFidelityIndex {
                     if (-not $isMalicious -and $legitName) {
                         $pn = [System.IO.Path]::GetFileName($legitName).ToLower()
                         if ($pn -and $pn.Length -gt 2) {
-                            Update-ProcBaseline -Name $pn -FullPath $legitName -IsMalicious $false -Signer $legitSigner
+                            Update-ProcBaseline -Name $pn -FullPath $legitName -IsMalicious $false -TrustFolder $trustSample
+                            if ($trustSample -and ($legitSigner -or $attr.pe_info)) {
+                                Update-ProcSigner -Name $pn -Signer $legitSigner -IsUnsigned ($certStatus -eq 'Unsigned')
+                            }
                         }
                     }
                 }
                 # No main JSON -> the file type is unknown, so it says nothing about signatures.
+
+                if ($hasBeh -and $script:_vtfi_platSplit) {
+                    # Must run before the first behaviour Update-Index call below.
+                    $script:_vtfi_platIdx = Get-SamplePlatformIndex -TypeTag "$($attr.type_tag)" -Data $d
+                    $side = if ($isMalicious) { 'Mal' } else { 'Good' }
+                    switch ($script:_vtfi_platIdx) {
+                        -1 { $script:_vtfi_platFiles["${side}Windows"]++ }
+                        0  { $script:_vtfi_platFiles["${side}Linux"]++ }
+                        1  { $script:_vtfi_platFiles["${side}Windows"]++; $script:_vtfi_platFiles["${side}Linux"]++ }
+                        2  { $script:_vtfi_platFiles["${side}Unknown"]++ }
+                    }
+                }
 
                 # ----- network -----
                 # IP: canonicalize via [System.Net.IPAddress] so IPv6 short/long
@@ -936,7 +1049,7 @@ function Build-VTFidelityIndex {
                         if ($pn) {
                             $pnl = $pn.ToLower()
                             Update-Index        -Value $pnl -Dimension "process" -IsMalicious $isMalicious -LegitName $legitName
-                            Update-ProcBaseline -Name  $pnl -FullPath $exe -IsMalicious $isMalicious -Signer $legitSigner
+                            Update-ProcBaseline -Name  $pnl -FullPath $exe -IsMalicious $isMalicious -TrustFolder $trustSample
                         }
                     }
                 }
@@ -1077,7 +1190,8 @@ function Build-VTFidelityIndex {
                 # file corpus-wide; the real VT field is signature_matches. Read
                 # the correct field and keep the legacy one as a fallback so a
                 # report carrying either shape still contributes.
-                $sigSrc = if ($d.PSObject.Properties['signature_matches'] -and $d.signature_matches) {
+                $sigSrc = if (-not $d) { $null }
+                          elseif ($d.PSObject.Properties['signature_matches'] -and $d.signature_matches) {
                               $d.signature_matches
                           } elseif ($d.PSObject.Properties['signatures'] -and $d.signatures) {
                               $d.signatures
@@ -1090,7 +1204,13 @@ function Build-VTFidelityIndex {
                     }
                 }
 
-            } catch { <# skip malformed files #> }
+            } catch {
+                # The report keeps whatever was read before the error; the rest is lost.
+                # Defender/AMSI does this when a report holds a malicious command line.
+                $why = if ($_.Exception.InnerException -is [System.Management.Automation.PSSecurityException]) { 'Antivirus' } else { 'Other' }
+                $script:_vtfi_cutShort["$cat/$why"] = [int]$script:_vtfi_cutShort["$cat/$why"] + 1
+                if ($why -eq 'Other' -and $script:_vtfi_cutShortEx.Count -lt 10) { $script:_vtfi_cutShortEx.Add("$cat/$($f.Name): $($_.Exception.Message)") }
+            }
         }
 
         Write-Host "    $cat complete: $processed files, dim-entries now $($script:_vtfi_keys.Count)" -ForegroundColor DarkGray
@@ -1206,6 +1326,16 @@ function Build-VTFidelityIndex {
         Write-Host "`n  [Phase 2] APT root not found at $AptRoot - skipping" -ForegroundColor DarkYellow
     }
 
+    # Verdict points before the lift and Phase-2 gates. The minimum-evidence gate is
+    # applied to the same counts that were scored.
+    function Get-VerdictPoints {
+        param($Scores, [int]$Evidence, [int]$Cap)
+        if ($Evidence -lt 5) { return 0 }
+        $raw = (($Scores.RiskScore - 0.5) * 40.0 + [Math]::Max(0.0, $Scores.PMI) * 20.0) * $Scores.Confidence
+        $pts = [int][Math]::Round($raw, [MidpointRounding]::AwayFromZero)
+        return [Math]::Min($Cap, [Math]::Max(0, $pts))
+    }
+
     # -----------------------------------------------------------------------
     # Per-dim aggregates: median_total and p95_total over each dim's (M+G) values.
     # -----------------------------------------------------------------------
@@ -1314,6 +1444,13 @@ function Build-VTFidelityIndex {
                        "(NSRL / OT / localBaseline / apt-master-intel / endpoints / NextGenNSRL) under VirusTotal-behaviors\\ and rebuild.")
     }
 
+    $platTotals = [PSCustomObject]$script:_vtfi_platFiles
+    $script:_vtfi_platDiffer = 0
+    if ($script:_vtfi_platSplit) {
+        Write-Host ("  [platform] with behaviour data: Windows {0} malicious / {1} goodware; Linux {2} / {3}; unknown {4} / {5} (files that ran on both count in both)" -f `
+            $platTotals.MalWindows, $platTotals.GoodWindows, $platTotals.MalLinux, $platTotals.GoodLinux, $platTotals.MalUnknown, $platTotals.GoodUnknown) -ForegroundColor DarkGray
+    }
+
     foreach ($k in $script:_vtfi_keys) {
         $sep = $k.IndexOf('|')
         if ($sep -lt 0) { continue }
@@ -1330,7 +1467,42 @@ function Build-VTFidelityIndex {
         $isSign   = $script:_vtfi_signDims -contains $dim
         $dimM = if ($isSign) { $MtotalSign } elseif ($isStatic) { $Mtotal } else { $MtotalBeh }
         $dimG = if ($isSign) { $GtotalSign } elseif ($isStatic) { $Gtotal } else { $GtotalBeh }
-        $scores = Get-ArtifactScores -M $mc -G $gc -L $legit.Count -Mtotal $dimM -Gtotal $dimG -P95Total $p95
+        # Platform split: rate the entry against files from its own platform. sM/sG are
+        # the counts being scored; M/G below stay corpus-wide. Consumers look a value up
+        # without naming a platform, so an entry seen on both gets the LOWER of two
+        # scores: the platform with most of its malware, and the whole corpus. Otherwise
+        # something common in good Windows software would earn points on Windows because
+        # a few Linux malware files also show it. Phase 2 overwrites M/G directly, so
+        # those entries, and entries seen only in files of unknown platform, keep the
+        # corpus-wide totals.
+        $isP2 = $script:_vtfi_phase2.Contains($k)
+        $sM = $mc; $sG = $gc; $winS = $null; $linS = $null; $scores = $null
+        if ($script:_vtfi_platSplit -and -not $isStatic -and -not $isP2) {
+            $pc = $script:_vtfi_plat[$k]
+            $wM = $mc; $wG = $gc; $xM = 0; $xG = 0
+            if ($null -ne $pc) {
+                $wM = $mc - $pc[0] - $pc[2]; $wG = $gc - $pc[3] - $pc[5]
+                $xM = $pc[0] + $pc[1];       $xG = $pc[3] + $pc[4]
+            }
+            if (($wM + $wG) -gt 0 -and $platTotals.GoodWindows -gt 0) {
+                $winS = Get-ArtifactScores -M $wM -G $wG -L 0 -Mtotal $platTotals.MalWindows -Gtotal $platTotals.GoodWindows -P95Total $p95
+            }
+            if (($xM + $xG) -gt 0 -and $platTotals.GoodLinux -gt 0) {
+                $linS = Get-ArtifactScores -M $xM -G $xG -L 0 -Mtotal $platTotals.MalLinux -Gtotal $platTotals.GoodLinux -P95Total $p95
+            }
+            $useWin = $winS -and (-not $linS -or $wM -gt $xM -or ($wM -eq $xM -and $wG -ge $xG))
+            $own = if ($useWin) { $winS } else { $linS }
+            if ($own -and $winS -and $linS) {
+                $all = Get-ArtifactScores -M $mc -G $gc -L 0 -Mtotal $dimM -Gtotal $dimG -P95Total $p95
+                if ($all.RiskScore -lt $own.RiskScore) { $own = $null; $scores = $all }
+            }
+            if ($own) {
+                $scores = $own
+                if ($useWin) { $sM = $wM; $sG = $wG; $dimM = $platTotals.MalWindows; $dimG = $platTotals.GoodWindows }
+                else         { $sM = $xM; $sG = $xG; $dimM = $platTotals.MalLinux;   $dimG = $platTotals.GoodLinux }
+            }
+        }
+        if (-not $scores) { $scores = Get-ArtifactScores -M $sM -G $sG -L $legit.Count -Mtotal $dimM -Gtotal $dimG -P95Total $p95 }
 
         # Preserve legacy S (bit-identical to legacy formula)
         $legacyS = if   ($gc -eq 0)  { 100.0 }
@@ -1351,7 +1523,7 @@ function Build-VTFidelityIndex {
         if ($script:_vtfi_pbLookup) {
             if ($script:_vtfi_pbLookup.ContainsKey($val)) { $altAPB = [int]$script:_vtfi_pbLookup[$val] }
             $betaPriorAltA = 1.0 + ($PBPriorKappa * [double]$altAPB)
-            $altAScores    = Get-ArtifactScores -M $mc -G $gc -L $legit.Count -Mtotal $dimM -Gtotal $dimG -P95Total $p95 -BetaPrior $betaPriorAltA
+            $altAScores    = Get-ArtifactScores -M $sM -G $sG -L $legit.Count -Mtotal $dimM -Gtotal $dimG -P95Total $p95 -BetaPrior $betaPriorAltA
             if ($altAScores.U) { $altAUniqueCount++ }
             if ($altAScores.R) { $altARareCount++ }
         }
@@ -1362,18 +1534,15 @@ function Build-VTFidelityIndex {
         # verdict weight. $vp stays 0.
         $cap = if ($script:_vtfi_maxVP.ContainsKey($dim)) { [int]$script:_vtfi_maxVP[$dim] } else { 15 }
         $vp = 0
-        if ((($mc + $gc) -ge 5) -and (-not $degenerate) -and $dimG -gt 0) {
-            $vpRaw = (($scores.RiskScore - 0.5) * 40.0 + [Math]::Max(0.0, $scores.PMI) * 20.0) * $scores.Confidence
-            $vp = [int][Math]::Round($vpRaw, [MidpointRounding]::AwayFromZero)
-            if ($vp -lt 0)    { $vp = 0 }
-            if ($vp -gt $cap) { $vp = $cap }
+        if ((-not $degenerate) -and $dimG -gt 0) {
+            $vp = Get-VerdictPoints -Scores $scores -Evidence ($sM + $sG) -Cap $cap
         }
 
         # Effect size, always computed so it can be inspected even when the gate
         # is off. Additive 0.5 on G keeps never-seen-in-goodware features finite
         # instead of infinite.
         $lift = if ($dimG -gt 0 -and $dimM -gt 0) {
-                    ([double]$mc / [double]$dimM) / ((([double]$gc + 0.5)) / [double]$dimG)
+                    ([double]$sM / [double]$dimM) / ((([double]$sG + 0.5)) / [double]$dimG)
                 } else { 0.0 }
 
         if ($MinLiftForVerdictPoints -gt 0.0 -and $vp -gt 0 -and $lift -lt $MinLiftForVerdictPoints) {
@@ -1385,7 +1554,6 @@ function Build-VTFidelityIndex {
         # from the same VT samples Phase 1 already scored), so it earns no
         # verdict points unless -Phase2FeedsScoring. The entry is still emitted
         # with Phase2=$true so consumers keep the provenance.
-        $isP2 = $script:_vtfi_phase2.Contains($k)
         if ($isP2 -and -not $Phase2FeedsScoring) { $vp = 0 }
 
         $entry = [PSCustomObject]@{
@@ -1407,6 +1575,25 @@ function Build-VTFidelityIndex {
             Score100      = $scores.Score100
             Dimension     = $dim
             VerdictPoints = $vp
+        }
+
+        # Per-platform results, only where a platform's points differ from the headline.
+        # That keeps the files small: no Platforms field means they agree, or only one
+        # platform was seen.
+        if ($winS -and $linS -and -not $degenerate) {
+            $wvp = Get-VerdictPoints -Scores $winS -Evidence ($wM + $wG) -Cap $cap
+            $xvp = Get-VerdictPoints -Scores $linS -Evidence ($xM + $xG) -Cap $cap
+            if ($MinLiftForVerdictPoints -gt 0.0) {
+                if ($winS.LiftES -ge 0 -and $winS.LiftES -lt $MinLiftForVerdictPoints) { $wvp = 0 }
+                if ($linS.LiftES -ge 0 -and $linS.LiftES -lt $MinLiftForVerdictPoints) { $xvp = 0 }
+            }
+            if ($wvp -ne $vp -or $xvp -ne $vp) {
+                $script:_vtfi_platDiffer++
+                Add-Member -InputObject $entry -MemberType NoteProperty -Name 'Platforms' -Value ([PSCustomObject]@{
+                    Windows = [PSCustomObject]@{ M = $wM; G = $wG; Score100 = $winS.Score100; VerdictPoints = $wvp }
+                    Linux   = [PSCustomObject]@{ M = $xM; G = $xG; Score100 = $linS.Score100; VerdictPoints = $xvp }
+                })
+            }
         }
 
         # Alt-A side-by-side emission. Consumer opts in by reading Score100_AltA
@@ -1515,7 +1702,7 @@ function Build-VTFidelityIndex {
     # (or hitting a degenerate corpus) changes what RiskScore MEANS, so a prior
     # calibration PASS taken against the old definition must not be preserved.
     $riskDef = if ($script:_vtfi_effectSize) { 'sig_x_es' } else { 'sig_only' }
-    $sigInput = "Mtotal:$Mtotal,Gtotal:$Gtotal,MtotalBeh:$MtotalBeh,GtotalBeh:$GtotalBeh,MtotalSign:$MtotalSign,GtotalSign:$GtotalSign,risk:$riskDef,degen:$([int][bool]$degenerate)," + ($dimSigParts -join ',')
+    $sigInput = "Mtotal:$Mtotal,Gtotal:$Gtotal,MtotalBeh:$MtotalBeh,GtotalBeh:$GtotalBeh,MtotalSign:$MtotalSign,GtotalSign:$GtotalSign,plat:$(if ($script:_vtfi_platSplit) { $script:_vtfi_platFiles.Values -join '/' } else { 'off' }),risk:$riskDef,degen:$([int][bool]$degenerate)," + ($dimSigParts -join ',')
     $sha256   = [System.Security.Cryptography.SHA256]::Create()
     try {
         $sigBytes = [System.Text.Encoding]::UTF8.GetBytes($sigInput)
@@ -1547,6 +1734,7 @@ function Build-VTFidelityIndex {
             Gtotal              = $Gtotal
             MtotalBehaviour     = $MtotalBeh   # denominators for sandbox-derived dims
             GtotalBehaviour     = $GtotalBeh
+            BehaviourByPlatform = $(if ($script:_vtfi_platSplit) { $platTotals } else { $null })
             MtotalSignable      = $MtotalSign  # denominators for cert-status / cert-publisher
             GtotalSignable      = $GtotalSign
             SignableDimensions  = $script:_vtfi_signDims
@@ -1560,6 +1748,7 @@ function Build-VTFidelityIndex {
             Gtotal              = $Gtotal
             MtotalBehaviour     = $MtotalBeh   # denominators for sandbox-derived dims
             GtotalBehaviour     = $GtotalBeh
+            BehaviourByPlatform = $(if ($script:_vtfi_platSplit) { $platTotals } else { $null })
             MtotalSignable      = $MtotalSign  # denominators for cert-status / cert-publisher
             GtotalSignable      = $GtotalSign
             SignableDimensions  = $script:_vtfi_signDims
@@ -1585,13 +1774,17 @@ function Build-VTFidelityIndex {
             # RiskScore = significance (see -NoEffectSizeWeighting).
             risk_definition        = if ($script:_vtfi_effectSize) { 'significance_x_effectsize' } else { 'significance_only_legacy' }
             effect_size_weighting  = [bool]$script:_vtfi_effectSize
+            # $true: behaviour dimensions are scored per platform, using the totals in
+            # BehaviourByPlatform. M and G stay corpus-wide. An entry carries Platforms
+            # only when a platform's points differ from the headline.
+            platform_split         = [bool]$script:_vtfi_platSplit
             # $true only when Gtotal=0 (no goodware scanned). A degenerate index
             # carries no verdict weight: all VerdictPoints are 0, PMI is null, and
             # calibration_passed is forced $false below. Consumers MUST refuse the
             # verdict path when this is $true.
             degenerate_corpus      = [bool]$degenerate
             canonicalization       = [PSCustomObject]@{
-                cert_publisher = 'lowercase + collapse whitespace + trim trailing , . ; space; CN= extracted from DN subject fallback'
+                cert_publisher = 'first name of the signer chain; lowercase + collapse whitespace + trim trailing , . ; space; CN= extracted from DN subject fallback'
                 cert_status    = 'TitleCase enum: SignedVerified|SelfSigned|Unsigned|SignedExpired|SignedRevoked|InvalidSignature|CatalogSigned'
                 mitre          = 'parent T-code only; .NNN sub-technique stripped at insert in both phase 1 and phase 2'
                 ip             = 'System.Net.IPAddress.Parse then ToString (canonical IPv6)'
@@ -1711,14 +1904,20 @@ function Build-VTFidelityIndex {
                        "Preserving existing $procOutFile on disk instead of overwriting with '{}'.")
         throw "process-baseline emit invariant violated: procG empty despite Gtotal>0. Refusing to overwrite $procOutFile."
     }
-    $procOut = @{}
+    $procOut = @{}; $withSigners = 0; $weakSigners = 0
     # These tables are keyed by data: .Keys/.Count return the ENTRY when a sample
     # contains a process called "keys" or "count", so use the get_ methods.
     foreach ($pn in $script:_vtfi_procG.get_Keys()) {
         $gVal = [int]($script:_vtfi_procG[$pn])
         if ($gVal -eq 0) { continue }
         $signers = @($script:_vtfi_procSigners[$pn] -split '\|' | Where-Object { $_ })
-        $dirs    = @($script:_vtfi_procDirs[$pn]    -split '\|' | Where-Object { $_ })
+        if ($signers.Count -gt 0) {
+            $seen = $script:_vtfi_procSignSeen[$pn]
+            if ($signers.Count -gt $script:_vtfi_maxSigners -or $seen[0] -lt $script:_vtfi_minSignedCopies -or
+                $seen[1] -gt $seen[0] * $script:_vtfi_maxUnsignedPerSign) { $signers = @(); $weakSigners++ }
+            else { $withSigners++ }
+        }
+        $dirs    = @($script:_vtfi_procDirs[$pn] | Where-Object { $_ } | Sort-Object)
         $procOut[$pn] = [PSCustomObject]@{
             G = $gVal
             M = [int]($script:_vtfi_procM[$pn])
@@ -1731,6 +1930,7 @@ function Build-VTFidelityIndex {
     }
     ([PSCustomObject]$procOut) | ConvertTo-Json -Depth 4 -Compress | Set-Content -Path $procOutFile -Encoding UTF8
     Write-Host "    process-baseline.json written ($([Math]::Round((Get-Item $procOutFile).Length / 1MB, 2)) MB, $($procOut.get_Count()) entries)" -ForegroundColor Green
+    Write-Host "    [Signers] $withSigners names have a publisher list; $weakSigners left blank (single copy, often unsigned, or more than $($script:_vtfi_maxSigners) publishers)" -ForegroundColor DarkGray
     Write-Host "    [Scrub] Dropped $($script:_vtfi_scrubDropped) sandbox-artifact paths across $($script:_vtfi_scrubProcs.get_Count()) distinct process names during build" -ForegroundColor DarkYellow
 
     # -----------------------------------------------------------------------
@@ -1745,11 +1945,21 @@ function Build-VTFidelityIndex {
     foreach ($sc in $script:_vtfi_GoodwareSubcorpora.Keys) {
         Write-Host "      - $sc = $($script:_vtfi_GoodwareSubcorpora[$sc])"
     }
+    if ($script:_vtfi_cutShort.Count -gt 0) {
+        $cutAv  = [int](($script:_vtfi_cutShort.GetEnumerator() | Where-Object { $_.Key -like '*/Antivirus' } | Measure-Object Value -Sum).Sum)
+        $cutAll = [int](($script:_vtfi_cutShort.Values | Measure-Object -Sum).Sum)
+        Write-Host "    Reports only partly read     : $cutAll ($cutAv blocked by antivirus, $($cutAll - $cutAv) other)" -ForegroundColor Yellow
+        foreach ($c in ($script:_vtfi_cutShort.Keys | Sort-Object)) { Write-Host "      - $c = $($script:_vtfi_cutShort[$c])" }
+        foreach ($m in $script:_vtfi_cutShortEx) { Write-Host "        $m" -ForegroundColor DarkGray }
+    } else {
+        Write-Host "    Reports only partly read     : 0"
+    }
     Write-Host "    Total dim entries scored     : $($script:_vtfi_keys.Count)"
     Write-Host ("    Effect-size weighting        : {0}" -f $(if ($script:_vtfi_effectSize) { 'ON (RiskScore = significance x effect_size)' } else { 'OFF (legacy saturating RiskScore)' })) -ForegroundColor $(if ($script:_vtfi_effectSize) { 'Green' } else { 'Yellow' })
     if ($degenerate) {
         Write-Host "    DEGENERATE CORPUS            : Gtotal=0 -> VerdictPoints zeroed, PMI null, calibration_passed=`$false" -ForegroundColor Red
     }
+    if ($script:_vtfi_platSplit) { Write-Host "    Platforms scored differently : $($script:_vtfi_platDiffer) entries" }
     Write-Host "    Unique-to-malware (U)        : $uniqueCount"
     Write-Host "    Rare              (R)        : $rareCount"
     if ($script:_vtfi_pbLookup) {
@@ -1773,7 +1983,7 @@ function Build-VTFidelityIndex {
     $script:_vtfi_mal = $null; $script:_vtfi_good = $null; $script:_vtfi_legit = $null
     $script:_vtfi_keys = $null; $script:_vtfi_dims = $null
     $script:_vtfi_procG = $null; $script:_vtfi_procM = $null
-    $script:_vtfi_procSigners = $null; $script:_vtfi_procDirs = $null
+    $script:_vtfi_procSigners = $null; $script:_vtfi_procDirs = $null; $script:_vtfi_procSignSeen = $null
     $script:_vtfi_maxLN = $null
     $script:_vtfi_scrubDropped = $null; $script:_vtfi_scrubProcs = $null
     $script:_vtfi_sandboxArtifactRx = $null
@@ -1785,6 +1995,9 @@ function Build-VTFidelityIndex {
     $script:_vtfi_malObs = $null; $script:_vtfi_goodObs = $null
     $script:_vtfi_seen = $null; $script:_vtfi_phase2 = $null; $script:_vtfi_dfMode = $null
     $script:_vtfi_pbLookup = $null
+    $script:_vtfi_plat = $null
+    $cutShort = [PSCustomObject]$script:_vtfi_cutShort
+    $script:_vtfi_cutShort = $null; $script:_vtfi_cutShortEx = $null
 
     return [PSCustomObject]@{
         SchemaVersion  = 2
@@ -1801,6 +2014,7 @@ function Build-VTFidelityIndex {
         AltAUniqueCount = if ($altAPBLoaded) { $altAUniqueCount } else { $null }
         AltARareCount   = if ($altAPBLoaded) { $altARareCount   } else { $null }
         FilesScanned   = $totalProcessed
+        ReportsCutShort = $cutShort
         Mtotal         = $Mtotal
         Gtotal         = $Gtotal
         MtotalBehaviour = $MtotalBeh

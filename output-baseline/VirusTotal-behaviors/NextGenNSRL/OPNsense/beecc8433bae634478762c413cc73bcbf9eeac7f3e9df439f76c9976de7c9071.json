@@ -1,0 +1,100 @@
+{
+  "data": {
+    "mbc": [
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0001.003",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Create Socket",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "C0011.001",
+        "objective": "Communication",
+        "behavior": "DNS Communication",
+        "method": "Resolve",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "mehunhoff@google.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: exit"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process\n    namespace: host-interaction/process/terminate\n    authors:\n      - moritz.raabe@mandiant.com\n      - mehunhoff@google.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - C91887D861D9BD4A5872249B641BC9F9:0x401A77\n      - 9B7CCAA2AE6A5B96E3110EBCBC4311F6:0x10010307\n  features:\n    - or:\n      - api: System.Diagnostics.Process::Kill\n      - api: System.Diagnostics.Process::WaitForExit\n      - api: System.Diagnostics.Process::WaitForExitAsync\n      - api: System.Environment::Exit\n      - api: System.Windows.Forms.Application::Exit\n      - api: exit\n      - api: Exit\n      - api: RstrtMgr.RmShutdown\n      - and:\n        - os: linux\n        - api: exit_group\n      - and:\n        - optional:\n          - match: open process\n        - or:\n          - api: kernel32.TerminateProcess\n          - api: ntdll.NtTerminateProcess\n          - api: kernel32.ExitProcess\n          - api: ZwTerminateProcess\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create raw socket",
+        "description": "communication/socket",
+        "authors": [
+          "blas.kojusner@mandiant.com"
+        ],
+        "match_data": [
+          "AF_INET",
+          "SOCK_RAW",
+          "api: socket"
+        ],
+        "rule_src": "# generated using capa explorer for IDA Pro\nrule:\n  meta:\n    name: create raw socket\n    namespace: communication/socket\n    authors:\n      - blas.kojusner@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Create Socket [C0001.003]\n    references:\n      - https://learn.microsoft.com/en-us/windows/win32/winsock/tcp-ip-raw-sockets-2\n      - https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket\n      - https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasocketa\n    examples:\n      - 10EBCF8C20403457A08762200015B151:0x140001000\n  features:\n    - and:\n      - or:\n        - api: socket\n        - api: ws2_32.#23 = socket\n        - api: ws2_32.WSASocket\n        - api: ws2_32.#82 = WSASocketA\n        - api: ws2_32.#83 = WSASocketW\n      - or:\n        - number: 2 = AF_INET\n        - number: 23 = AF_INET6\n      - number: 3 = SOCK_RAW\n",
+        "refs": [
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/winsock/tcp-ip-raw-sockets-2"
+          },
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket"
+          },
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasocketa"
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "resolve DNS",
+        "description": "communication/dns",
+        "authors": [
+          "william.ballenthin@mandiant.com",
+          "johnk3r",
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: getaddrinfo"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: resolve DNS\n    namespace: communication/dns\n    authors:\n      - william.ballenthin@mandiant.com\n      - johnk3r\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::DNS Communication::Resolve [C0011.001]\n    examples:\n      - 17264e3126a97c319a6a0c61e6da951e:0x5FDC25D0\n  features:\n    - or:\n      - api: gethostbyname\n      - api: ws2_32.gethostbyname\n      - api: ws2_32.#52 = gethostbyname\n      - api: DnsQuery_A\n      - api: DnsQuery_W\n      - api: DnsQuery_UTF8\n      - api: DnsQueryEx\n      - api: GetAddrInfo\n      - api: ws2_32.#24 = GetAddrInfoW\n      - api: GetAddrInfoEx\n      - api: getaddrinfo\n      - api: ws2_32.#98 = getaddrinfo\n      - api: getnameinfo\n      - api: ws2_32.#99 = getnameinfo\n      - api: gethostent\n      - api: System.Net.Dns::GetHostAddresses\n"
+      }
+    ]
+  }
+}

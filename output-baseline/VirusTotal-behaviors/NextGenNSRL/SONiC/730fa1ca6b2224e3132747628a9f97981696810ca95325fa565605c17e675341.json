@@ -1,0 +1,1015 @@
+{
+  "data": {
+    "text_highlighted": [
+      "usage: parallel-perf.py [-h] [-o OUTPUT_DIR] [-j JOBS] [-n NR] [-i INTERVAL]",
+      "                        [-c] [-m MIN_INTERVAL] [-p PIPE_TO] [-N] [-b MIN_SIZE]",
+      "                        [-D] [-q] [-v] [-d]",
+      "",
+      "Run a perf script command multiple times in parallel, using perf script options",
+      "--cpu and --time so that each job processes a different chunk of the data.",
+      "options:",
+      "  -h, --help            show this help message and exit",
+      "  -o OUTPUT_DIR, --output-dir OUTPUT_DIR",
+      "                        output directory (default 'parallel-perf-output')",
+      "  -j JOBS, --jobs JOBS  maximum number of jobs to run in parallel at one time",
+      "                        (default is the number of CPUs)",
+      "  -n NR, --nr NR        number of time subdivisions (default is the number of",
+      "                        jobs)",
+      "  -i INTERVAL, --interval INTERVAL",
+      "                        subdivide the time range using this time interval (in",
+      "                        seconds e.g. 0.1 for a tenth of a second)",
+      "  -c, --per-cpu         process data for each CPU in parallel",
+      "  -m MIN_INTERVAL, --min-interval MIN_INTERVAL",
+      "                        minimum interval (default 10.0 seconds)",
+      "  -p PIPE_TO, --pipe-to PIPE_TO",
+      "                        command to pipe output to (optional)",
+      "  -N, --no-per-cpu      do not process data for each CPU in parallel",
+      "  -b MIN_SIZE, --min_size MIN_SIZE",
+      "                        minimum data size (for Intel PT in PSBs)",
+      "  -D, --dry-run         do not run any jobs, just show the perf script",
+      "                        commands",
+      "  -q, --quiet           do not print any messages except errors",
+      "  -v, --verbose         print more messages",
+      "  -d, --debug           print debugging messages",
+      "Follow the options by '--' and then the perf script command e.g.",
+      "$ perf record -a -- sleep 10",
+      "$ parallel-perf.py --nr=4 -- perf script --ns",
+      "All jobs finished successfully",
+      "$ tree parallel-perf-output/",
+      "parallel-perf-output/",
+      " time-range-0",
+      "  cmd.txt",
+      "  out.txt",
+      " time-range-1",
+      " time-range-2",
+      " time-range-3",
+      "     cmd.txt",
+      "     out.txt",
+      "$ find parallel-perf-output -name cmd.txt | sort | xargs grep -H .",
+      "parallel-perf-output/time-range-0/cmd.txt:perf script --time=,9466.504461499 --ns",
+      "parallel-perf-output/time-range-1/cmd.txt:perf script --time=9466.504461500,9469.005396999 --ns",
+      "parallel-perf-output/time-range-2/cmd.txt:perf script --time=9469.005397000,9471.506332499 --ns",
+      "parallel-perf-output/time-range-3/cmd.txt:perf script --time=9471.506332500, --ns",
+      "Any perf script command can be used, including the use of perf script options",
+      "--dlfilter and --script, so that the benefit of running parallel jobs",
+      "naturally extends to them also.",
+      "If option --pipe-to is used, standard output is first piped through that",
+      "command. Beware, if the command fails (e.g. grep with no matches), it will be",
+      "considered a fatal error.",
+      "Final standard output is redirected to files named out.txt in separate",
+      "subdirectories under the output directory. Similarly, standard error is",
+      "written to files named err.txt. In addition, files named cmd.txt contain the",
+      "corresponding perf script command. After processing, err.txt files are removed",
+      "if they are empty.",
+      "If any job exits with a non-zero exit code, then all jobs are killed and no",
+      "more are started. A message is printed if any job results in a non-empty",
+      "err.txt file.",
+      "There is a separate output subdirectory for each time range. If the --per-cpu",
+      "option is used, these are further grouped under cpu-n subdirectories, e.g.",
+      "$ parallel-perf.py --per-cpu --nr=2 -- perf script --ns --cpu=0,1",
+      "$ tree parallel-perf-output",
+      " cpu-0",
+      "  time-range-0",
+      "   cmd.txt",
+      "   out.txt",
+      "  time-range-1",
+      "      cmd.txt",
+      "      out.txt",
+      " cpu-1",
+      "     time-range-0",
+      "     time-range-1",
+      "         cmd.txt",
+      "         out.txt",
+      "parallel-perf-output/cpu-0/time-range-0/cmd.txt:perf script --cpu=0 --time=,9469.005396999 --ns",
+      "parallel-perf-output/cpu-0/time-range-1/cmd.txt:perf script --cpu=0 --time=9469.005397000, --ns",
+      "parallel-perf-output/cpu-1/time-range-0/cmd.txt:perf script --cpu=1 --time=,9469.005396999 --ns",
+      "parallel-perf-output/cpu-1/time-range-1/cmd.txt:perf script --cpu=1 --time=9469.005397000, --ns",
+      "Subdivisions of time range, and cpus if the --per-cpu option is used, are",
+      "expressed by the --time and --cpu perf script options respectively. If the",
+      "supplied perf script command has a --time option, then that time range is",
+      "subdivided, otherwise the time range given by 'time of first sample' to",
+      "'time of last sample' is used (refer perf script --header-only). Similarly, the",
+      "supplied perf script command may provide a --cpu option, and only those CPUs",
+      "will be processed.",
+      "To prevent time intervals becoming too small, the --min-interval option can",
+      "be used.",
+      "Note there is special handling for processing Intel PT traces. If an interval is",
+      "not specified and the perf record command contained the intel_pt event, then the",
+      "time range will be subdivided in order to produce subdivisions that contain",
+      "approximately the same amount of trace data. That is accomplished by counting",
+      "double-quick (--itrace=qqi) samples, and choosing time ranges that encompass",
+      "approximately the same number of samples. In that case, time ranges may not be",
+      "the same for each CPU processed. For Intel PT, --per-cpu is the default, but",
+      "that can be overridden by --no-per-cpu. Note, for Intel PT, double-quick",
+      "decoding produces 1 sample for each PSB synchronization packet, which in turn",
+      "come after a certain number of bytes output, determined by psb_period (refer",
+      "perf Intel PT documentation). The minimum number of double-quick samples that",
+      "will define a time range can be set by the --min_size option, which defaults to",
+      "64."
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells",
+      "/tmp/parallel-perf.py",
+      "/tmp",
+      "/sys/devices/system/cpu/online",
+      "/Users/maria/Desktop",
+      "/Users/maria/Desktop/parallel-perf.py",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Python",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Python._pth",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python._pth",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/pybuilddir.txt",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/_compression.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/_weakrefset.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/argparse.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/bz2.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/contextlib.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/copy.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/copyreg.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/enum.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/fnmatch.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/functools.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/gettext.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/keyword.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/locale.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/lzma.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/operator.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/pathlib.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/reprlib.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/selectors.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/shlex.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/shutil.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/signal.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/sitecustomize.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/subprocess.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/textwrap.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/threading.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/types.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/warnings.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/weakref.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections/__pycache__/__init__.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections/__pycache__/abc.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/__init__.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/aliases.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/utf_8.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_bz2.cpython-311-darwin.so",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_lzma.cpython-311-darwin.so",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_posixsubprocess.cpython-311-darwin.so",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/fcntl.cpython-311-darwin.so",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/math.cpython-311-darwin.so",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/select.cpython-311-darwin.so",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/zlib.cpython-311-darwin.so",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re/__pycache__/__init__.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re/__pycache__/_casefix.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re/__pycache__/_compiler.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re/__pycache__/_constants.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re/__pycache__/_parser.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/_distutils_hack/__pycache__/__init__.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/distutils-precedence.pth",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/urllib",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/urllib/__pycache__/__init__.cpython-311.pyc",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/urllib/__pycache__/parse.cpython-311.pyc",
+      "/usr/local/Cellar/xz/5.4.1/lib/liblzma.5.dylib",
+      "/usr/local/bin/python3._pth",
+      "/usr/local/bin/pyvenv.cfg",
+      "/usr/local/lib/python3.11/site-packages",
+      "/usr/local/lib/python3.11/site-packages/_distutils_hack/__pycache__/__init__.cpython-311.pyc",
+      "/usr/local/lib/python3.11/site-packages/distutils-precedence.pth",
+      "/usr/local/opt/xz/lib/liblzma.5.dylib",
+      "/usr/local/pyvenv.cfg",
+      "/Library/Frameworks/Mono.framework/Versions/6.12.0/bin",
+      "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex",
+      "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex/Contents",
+      "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex/Contents/Info.plist",
+      "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex",
+      "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex/Contents",
+      "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex/Contents/Info.plist",
+      "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex",
+      "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex/Contents",
+      "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex/Contents/Info.plist",
+      "/System/Volumes/Preboot/Cryptexes/OS",
+      "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld",
+      "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e",
+      "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.01",
+      "/private/var/folders/zz/zyxvpxvq6csfxvn_n0000000000000/T",
+      "/private/var/networkd/Library/Preferences/ByHost",
+      "/usr/lib/libobjc-trampolines.dylib",
+      "/usr/sbin",
+      "/usr/share/icu/icudt70l.dat",
+      "/usr/share/zoneinfo.default/America/Los_Angeles",
+      "/usr/share/zoneinfo.default/posixrules"
+    ],
+    "ids_alerts": [
+      {
+        "rule_msg": "(stream_tcp) data sent on stream after TCP reset sent",
+        "rule_category": "protocol-command-decode",
+        "rule_id": "129:8",
+        "alert_severity": "low",
+        "rule_source": "Snort registered user ruleset",
+        "alert_context": {
+          "dest_ip": "17.253.37.209",
+          "dest_port": 443
+        },
+        "rule_url": "https://www.snort.org/downloads/#rule-downloads",
+        "rule_raw": "alert ( gid:129; sid:8; rev:2; msg:\"(stream_tcp) data sent on stream after TCP reset sent\"; metadata: policy max-detect-ips drop, rule-type preproc; classtype:protocol-command-decode;)"
+      }
+    ],
+    "ja3_digests": [
+      "773906b0efdefa24a7f2b8eb6985bf37"
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1036",
+        "severity": "IMPACT_SEVERITY_LOW",
+        "signature_description": "Process executable has a file extension which is uncommon (probably to disguise the executable)",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2366"
+          }
+        ]
+      },
+      {
+        "id": "T1082",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Reads hardware related sysctl values",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2150"
+          }
+        ]
+      },
+      {
+        "id": "T1046",
+        "severity": "IMPACT_SEVERITY_LOW",
+        "signature_description": "Sample scans a subnet",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "5007"
+          }
+        ]
+      },
+      {
+        "id": "T1573",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Uses HTTPS",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "625"
+          }
+        ]
+      },
+      {
+        "id": "T1071",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Uses HTTPS",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "625"
+          }
+        ]
+      }
+    ],
+    "command_executions": [
+      "python3 /Users/maria/Desktop/parallel-perf.py",
+      "xpcproxy com.apple.PerfPowerServices",
+      "/usr/libexec/PerfPowerServices"
+    ],
+    "processes_created": [
+      "xterm -hold -e /usr/bin/python /tmp/parallel-perf.py",
+      "/usr/bin/python /tmp/parallel-perf.py",
+      "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python /Users/maria/Desktop/parallel-perf.py ",
+      "/usr/libexec/PerfPowerServices"
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0",
+      "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL",
+      "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-shm",
+      "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-wal",
+      "/private/var/db/powerlog/Library/PerfPowerTelemetry/CleanEnergy/CurrentCleanEnergyDB.CESQL-shm",
+      "/private/var/db/powerlog/Library/PerfPowerTelemetry/ExtendedPersistence/CurrentLog.EPSQL-shm",
+      "/private/var/db/powerlog/Library/PerfPowerTelemetry/ExtendedPersistence/CurrentLog.EPSQL-wal"
+    ],
+    "tags": [
+      "SERVICE_SCAN"
+    ],
+    "ip_traffic": [
+      {
+        "destination_ip": "151.101.3.6",
+        "destination_port": 443,
+        "transport_layer_protocol": "UDP"
+      },
+      {
+        "destination_ip": "151.101.131.6",
+        "destination_port": 443,
+        "transport_layer_protocol": "UDP"
+      },
+      {
+        "destination_ip": "2.19.252.225",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.11",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.10",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.144.54",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.250.81.70",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.32.194.34",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.250.81.69",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.153",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.7",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.253.29.196",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "2.19.252.71",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "2.22.98.7",
+        "destination_port": 80,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.253.37.195",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.253.37.196",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.154",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.150",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "23.214.208.210",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.32.194.2",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.155",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.12",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.9",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "2.18.63.15",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.253.37.209",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "51.92.110.33",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "23.219.192.23",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "87.248.100.168",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.253.29.209",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.11",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.12.113",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "151.101.3.6",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.253.37.199",
+        "destination_port": 443,
+        "transport_layer_protocol": "TCP"
+      },
+      {
+        "destination_ip": "17.57.146.8",
+        "destination_port": 5223,
+        "transport_layer_protocol": "TCP"
+      }
+    ],
+    "processes_list": [
+      {
+        "process_id": "1872",
+        "name": "xterm -hold -e /usr/bin/python /tmp/parallel-perf.py"
+      },
+      {
+        "process_id": "1874",
+        "parent_process_id": "1872",
+        "name": "/usr/bin/python /tmp/parallel-perf.py",
+        "parent_name": "xterm -hold -e /usr/bin/python /tmp/parallel-perf.py",
+        "ancestor_names": [
+          "xterm -hold -e /usr/bin/python /tmp/parallel-perf.py"
+        ]
+      },
+      {
+        "process_id": "797",
+        "name": "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python /Users/maria/Desktop/parallel-perf.py ",
+        "files_opened": [
+          "/Users/maria/Desktop",
+          "/Users/maria/Desktop/parallel-perf.py",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Python._pth",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python._pth",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/pybuilddir.txt",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/_compression.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/_weakrefset.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/argparse.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/bz2.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/contextlib.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/copy.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/copyreg.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/enum.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/fnmatch.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/functools.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/gettext.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/keyword.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/locale.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/lzma.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/operator.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/pathlib.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/reprlib.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/selectors.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/shlex.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/shutil.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/signal.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/sitecustomize.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/subprocess.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/textwrap.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/threading.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/types.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/warnings.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/weakref.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections/__pycache__/__init__.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections/__pycache__/abc.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/__init__.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/aliases.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/utf_8.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_bz2.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_lzma.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_posixsubprocess.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/fcntl.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/math.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/select.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/zlib.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re"
+        ]
+      },
+      {
+        "process_id": "920",
+        "name": "/usr/libexec/PerfPowerServices",
+        "files_opened": [
+          "/Library/Frameworks/Mono.framework/Versions/6.12.0/bin",
+          "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex",
+          "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex/Contents",
+          "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex/Contents/Info.plist",
+          "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex",
+          "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex/Contents",
+          "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex/Contents/Info.plist",
+          "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex",
+          "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex/Contents",
+          "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex/Contents/Info.plist",
+          "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e",
+          "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.01",
+          "/private/var/folders/zz/zyxvpxvq6csfxvn_n0000000000000/T",
+          "/private/var/networkd/Library/Preferences/ByHost",
+          "/usr/lib/libobjc-trampolines.dylib",
+          "/usr/sbin",
+          "/usr/share/icu/icudt70l.dat",
+          "/usr/share/zoneinfo.default/America/Los_Angeles",
+          "/usr/share/zoneinfo.default/posixrules"
+        ],
+        "files_written": [
+          "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL",
+          "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-shm",
+          "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-wal",
+          "/private/var/db/powerlog/Library/PerfPowerTelemetry/CleanEnergy/CurrentCleanEnergyDB.CESQL-shm",
+          "/private/var/db/powerlog/Library/PerfPowerTelemetry/ExtendedPersistence/CurrentLog.EPSQL-shm",
+          "/private/var/db/powerlog/Library/PerfPowerTelemetry/ExtendedPersistence/CurrentLog.EPSQL-wal"
+        ]
+      }
+    ],
+    "processes_tree": [
+      {
+        "process_id": "1872",
+        "name": "xterm -hold -e /usr/bin/python /tmp/parallel-perf.py",
+        "children": [
+          {
+            "process_id": "1874",
+            "name": "/usr/bin/python /tmp/parallel-perf.py"
+          }
+        ]
+      },
+      {
+        "process_id": "797",
+        "name": "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python /Users/maria/Desktop/parallel-perf.py ",
+        "files_opened": [
+          "/Users/maria/Desktop",
+          "/Users/maria/Desktop/parallel-perf.py",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Python._pth",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python._pth",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/pybuilddir.txt",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/_compression.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/_weakrefset.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/argparse.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/bz2.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/contextlib.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/copy.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/copyreg.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/enum.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/fnmatch.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/functools.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/gettext.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/keyword.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/locale.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/lzma.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/operator.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/pathlib.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/reprlib.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/selectors.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/shlex.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/shutil.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/signal.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/sitecustomize.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/subprocess.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/textwrap.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/threading.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/types.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/warnings.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/__pycache__/weakref.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections/__pycache__/__init__.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/collections/__pycache__/abc.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/__init__.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/aliases.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/encodings/__pycache__/utf_8.cpython-311.pyc",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_bz2.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_lzma.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/_posixsubprocess.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/fcntl.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/math.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/select.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/lib-dynload/zlib.cpython-311-darwin.so",
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/re"
+        ]
+      },
+      {
+        "process_id": "920",
+        "name": "/usr/libexec/PerfPowerServices",
+        "files_opened": [
+          "/Library/Frameworks/Mono.framework/Versions/6.12.0/bin",
+          "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex",
+          "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex/Contents",
+          "/System/Applications/Mail.app/Contents/Extensions/MailShortcutsExtension.appex/Contents/Info.plist",
+          "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex",
+          "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex/Contents",
+          "/System/Applications/Messages.app/Contents/Extensions/MessagesActionExtension.appex/Contents/Info.plist",
+          "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex",
+          "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex/Contents",
+          "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/Extensions/SafariLinkExtension.appex/Contents/Info.plist",
+          "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e",
+          "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.01",
+          "/private/var/folders/zz/zyxvpxvq6csfxvn_n0000000000000/T",
+          "/private/var/networkd/Library/Preferences/ByHost",
+          "/usr/lib/libobjc-trampolines.dylib",
+          "/usr/sbin",
+          "/usr/share/icu/icudt70l.dat",
+          "/usr/share/zoneinfo.default/America/Los_Angeles",
+          "/usr/share/zoneinfo.default/posixrules"
+        ],
+        "files_written": [
+          "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL",
+          "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-shm",
+          "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-wal",
+          "/private/var/db/powerlog/Library/PerfPowerTelemetry/CleanEnergy/CurrentCleanEnergyDB.CESQL-shm",
+          "/private/var/db/powerlog/Library/PerfPowerTelemetry/ExtendedPersistence/CurrentLog.EPSQL-shm",
+          "/private/var/db/powerlog/Library/PerfPowerTelemetry/ExtendedPersistence/CurrentLog.EPSQL-wal"
+        ]
+      }
+    ],
+    "dns_lookups": [
+      {
+        "hostname": "api.apple-cloudkit.com"
+      },
+      {
+        "hostname": "c.apple.news"
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "206",
+        "description": "Performs DNS lookups",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "refs": [
+          {
+            "ref": "#dns_lookups",
+            "value": "DNS query: api.apple-cloudkit.com"
+          },
+          {
+            "ref": "#dns_lookups",
+            "value": "DNS query: mask-api.icloud.com"
+          },
+          {
+            "ref": "#dns_lookups",
+            "value": "DNS query: c.apple.news"
+          }
+        ]
+      },
+      {
+        "id": "2366",
+        "description": "Process executable has a file extension which is uncommon (probably to disguise the executable)",
+        "match_data": [
+          "/Users/maria/Desktop/parallel-perf.py"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "sus20.evad.macPY@0/0@40/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "2150",
+        "description": "Reads hardware related sysctl values",
+        "match_data": [
+          "hw.ncpu (6.3)"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "2091",
+        "description": "Uses the Python framework",
+        "match_data": [
+          "/usr/local/Cellar/python@3.11/3.11.2/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5007",
+        "description": "Sample scans a subnet",
+        "match_data": [
+          "17.57.146.7, 17.57.146.154, 17.57.146.153, 17.57.146.8, 17.57.146.9, 17.57.146.155, 17.57.146.11, 17.57.146.10, 17.57.146.12, 17.57.146.150"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "7040",
+        "description": "Connects to many IPs within the same subnet mask (likely port scanning)",
+        "match_data": [
+          "Count: 10 IPs: 17.57.146.7,17.57.146.154,17.57.146.153,17.57.146.8,17.57.146.9,17.57.146.155,17.57.146.11,17.57.146.10,17.57.146.12,17.57.146.150"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "mal48.spre.troj.macPY@0/0@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "625",
+        "description": "Uses HTTPS",
+        "match_data": [
+          "HTTP traffic on port 57739 -> 443",
+          "HTTP traffic on port 57819 -> 443",
+          "HTTP traffic on port 57825 -> 443",
+          "HTTP traffic on port 443 -> 57802",
+          "HTTP traffic on port 443 -> 57804",
+          "HTTP traffic on port 57811 -> 443",
+          "HTTP traffic on port 57639 -> 443",
+          "HTTP traffic on port 57656 -> 443",
+          "HTTP traffic on port 443 -> 57816",
+          "HTTP traffic on port 443 -> 57819",
+          "HTTP traffic on port 443 -> 57818",
+          "HTTP traffic on port 57843 -> 443",
+          "HTTP traffic on port 443 -> 57658",
+          "HTTP traffic on port 57794 -> 443",
+          "HTTP traffic on port 57816 -> 443",
+          "HTTP traffic on port 443 -> 57812",
+          "HTTP traffic on port 443 -> 57815",
+          "HTTP traffic on port 443 -> 57814",
+          "HTTP traffic on port 443 -> 57811",
+          "HTTP traffic on port 443 -> 57656",
+          "HTTP traffic on port 443 -> 57810",
+          "HTTP traffic on port 443 -> 57662",
+          "HTTP traffic on port 443 -> 57782",
+          "HTTP traffic on port 443 -> 57785",
+          "HTTP traffic on port 57840 -> 443",
+          "HTTP traffic on port 57802 -> 443",
+          "HTTP traffic on port 57766 -> 443",
+          "HTTP traffic on port 57789 -> 443",
+          "HTTP traffic on port 443 -> 57827",
+          "HTTP traffic on port 57827 -> 443",
+          "HTTP traffic on port 443 -> 57829",
+          "HTTP traffic on port 443 -> 57824",
+          "HTTP traffic on port 443 -> 57823",
+          "HTTP traffic on port 443 -> 57826",
+          "HTTP traffic on port 443 -> 57825",
+          "HTTP traffic on port 443 -> 57820",
+          "HTTP traffic on port 57628 -> 443",
+          "HTTP traffic on port 443 -> 57789",
+          "HTTP traffic on port 443 -> 57821",
+          "HTTP traffic on port 443 -> 57794",
+          "HTTP traffic on port 57727 -> 443",
+          "HTTP traffic on port 443 -> 57793",
+          "HTTP traffic on port 443 -> 57796",
+          "HTTP traffic on port 57730 -> 443",
+          "HTTP traffic on port 443 -> 57839",
+          "HTTP traffic on port 57824 -> 443",
+          "HTTP traffic on port 57818 -> 443",
+          "HTTP traffic on port 57662 -> 443",
+          "HTTP traffic on port 57736 -> 443",
+          "HTTP traffic on port 443 -> 57830",
+          "HTTP traffic on port 443 -> 57684",
+          "HTTP traffic on port 57750 -> 443",
+          "HTTP traffic on port 443 -> 57840",
+          "HTTP traffic on port 57810 -> 443",
+          "HTTP traffic on port 57804 -> 443",
+          "HTTP traffic on port 57722 -> 443",
+          "HTTP traffic on port 57634 -> 443",
+          "HTTP traffic on port 57741 -> 443",
+          "HTTP traffic on port 57821 -> 443",
+          "HTTP traffic on port 57844 -> 443",
+          "HTTP traffic on port 57829 -> 443",
+          "HTTP traffic on port 443 -> 57724",
+          "HTTP traffic on port 443 -> 57845",
+          "HTTP traffic on port 443 -> 57727",
+          "HTTP traffic on port 57684 -> 443",
+          "HTTP traffic on port 443 -> 57721",
+          "HTTP traffic on port 443 -> 57842",
+          "HTTP traffic on port 443 -> 57841",
+          "HTTP traffic on port 57793 -> 443",
+          "HTTP traffic on port 443 -> 57844",
+          "HTTP traffic on port 443 -> 57722",
+          "HTTP traffic on port 443 -> 57843",
+          "HTTP traffic on port 443 -> 57730",
+          "HTTP traffic on port 443 -> 57697",
+          "HTTP traffic on port 57815 -> 443",
+          "HTTP traffic on port 57721 -> 443",
+          "HTTP traffic on port 57841 -> 443",
+          "HTTP traffic on port 443 -> 57739",
+          "HTTP traffic on port 57826 -> 443",
+          "HTTP traffic on port 443 -> 57736",
+          "HTTP traffic on port 57830 -> 443",
+          "HTTP traffic on port 443 -> 57741",
+          "HTTP traffic on port 57812 -> 443",
+          "HTTP traffic on port 57724 -> 443",
+          "HTTP traffic on port 57823 -> 443",
+          "HTTP traffic on port 57842 -> 443",
+          "HTTP traffic on port 443 -> 57627",
+          "HTTP traffic on port 443 -> 57628",
+          "HTTP traffic on port 57624 -> 443",
+          "HTTP traffic on port 443 -> 57624",
+          "HTTP traffic on port 443 -> 57750",
+          "HTTP traffic on port 57782 -> 443",
+          "HTTP traffic on port 57658 -> 443",
+          "HTTP traffic on port 57820 -> 443",
+          "HTTP traffic on port 57845 -> 443",
+          "HTTP traffic on port 443 -> 57639",
+          "HTTP traffic on port 57641 -> 443",
+          "HTTP traffic on port 57796 -> 443",
+          "HTTP traffic on port 443 -> 57634",
+          "HTTP traffic on port 57627 -> 443",
+          "HTTP traffic on port 443 -> 57641",
+          "HTTP traffic on port 57814 -> 443",
+          "HTTP traffic on port 57697 -> 443",
+          "HTTP traffic on port 57839 -> 443",
+          "HTTP traffic on port 57785 -> 443"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "7058",
+        "description": "Uses secure TLS version for HTTPS connections",
+        "match_data": [
+          "17.32.194.2:443 -> 192.168.2.10:57829 version: TLS 1.2"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "7021",
+        "description": "Connects to IPs without corresponding DNS lookups",
+        "match_data": [
+          "2.19.252.225",
+          "17.57.146.11",
+          "17.57.146.10",
+          "17.57.144.54",
+          "17.250.81.70"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "tls": [
+      {
+        "subject": {
+          "ST": "California",
+          "CN": "gsa.apple.com",
+          "O": "Apple Inc.",
+          "C": "US"
+        },
+        "issuer": {
+          "OU": "Certification Authority",
+          "CN": "Apple Server Authentication CA",
+          "O": "Apple Inc.",
+          "C": "US"
+        },
+        "serial_number": "0f1a1b111ef1d4a33ec954c1ef8b5629",
+        "thumbprint": "04e9664d42e6ecdd1d80bd9e7c483e14b645b64c",
+        "version": "TLS 1.2",
+        "sni": "gsa.apple.com",
+        "ja3": "773906b0efdefa24a7f2b8eb6985bf37",
+        "ja3s": "263c859c5391203d774bc0599793d915",
+        "ip_traffic": [
+          {
+            "destination_ip": "17.32.194.2",
+            "destination_port": 443,
+            "transport_layer_protocol": "TCP"
+          }
+        ],
+        "ja4": "t13d2014h1_a09f3c656075_14788d8d241b"
+      }
+    ],
+    "attack_techniques": {
+      "T1036": [
+        {
+          "severity": "LOW",
+          "description": "Process executable has a file extension which is uncommon (probably to disguise the executable)",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2366"
+            }
+          ]
+        }
+      ],
+      "T1082": [
+        {
+          "severity": "INFO",
+          "description": "Reads hardware related sysctl values",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2150"
+            }
+          ]
+        }
+      ],
+      "T1046": [
+        {
+          "severity": "LOW",
+          "description": "Sample scans a subnet",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "5007"
+            }
+          ]
+        }
+      ],
+      "T1573": [
+        {
+          "severity": "INFO",
+          "description": "Uses HTTPS",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "625"
+            }
+          ]
+        }
+      ],
+      "T1071": [
+        {
+          "severity": "INFO",
+          "description": "Uses HTTPS",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "625"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,686 @@
+{
+  "data": {
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write file on Linux",
+        "description": "host-interaction/file-system/write",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: write"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write file on Linux\n    namespace: host-interaction/file-system/write\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: instruction\n      dynamic: call\n    mbc:\n      - File System::Writes File [C0052]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x401E14\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: fputc\n        - api: fputs\n        - api: putc\n        - api: write\n        - api: fputwc\n        - api: putwc\n        - api: fputws\n        - api: fwrite\n        - api: putwchar\n        - api: dprintf\n        - api: vdprintf\n        - api: fprintf\n        - api: vfprintf\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "read file on Linux",
+        "description": "host-interaction/file-system/read",
+        "authors": [
+          "joakim@intezer.com"
+        ],
+        "match_data": [
+          "api: fgets",
+          "api: fopen64",
+          "api: read"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: read file on Linux\n    namespace: host-interaction/file-system/read\n    authors:\n      - joakim@intezer.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - File System::Read File [C0051]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x4059AD\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - optional:\n        - match: create or open file\n      - or:\n        - api: fgetc\n        - api: fgets\n        - api: getc\n        - api: getchar\n        - api: read\n        - api: getline\n        - api: getdelim\n        - api: fgetwc\n        - api: getwc\n        - api: fscanf\n        - api: vfscanf\n        - api: fread\n"
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "write and execute a file",
+        "description": "communication/c2/file-transfer",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "host-interaction/file-system/write",
+          "host-interaction/process/create",
+          "api: execve"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: write and execute a file\n    namespace: communication/c2/file-transfer\n    maec/malware-category: launcher\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Execution::Install Additional Program [B0023]\n    examples:\n      - 9324D1A8AE37A36AE560C37448C9705A:0x403A40\n      - Practical Malware Analysis Lab 01-04.exe_:0x4011FC\n  features:\n    - and:\n      - match: host-interaction/file-system/write\n      - match: host-interaction/process/create\n"
+      },
+      {
+        "id": "4",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create process on Linux",
+        "description": "host-interaction/process/create",
+        "authors": [
+          "joakim@intezer.com",
+          "mehunhoff@google.com"
+        ],
+        "match_data": [
+          "api: execve",
+          "api: fork"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create process on Linux\n    namespace: host-interaction/process/create\n    authors:\n      - joakim@intezer.com\n      - mehunhoff@google.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Process::Create Process [C0017]\n    examples:\n      - 7351f8a40c5450557b24622417fc478d:0x40236D\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: execve\n        - and:\n          - match: execute syscall\n          - arch: aarch64\n          - number: 0xdd = execve\n        - api: execl\n        - api: execlp\n        - api: execle\n        - api: execv\n        - api: execvp\n        - api: execvpe\n        - api: posix_spawn\n        - api: posix_spawnp\n        - api: popen\n        - api: fork\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "encrypt data using RC4 PRGA",
+        "description": "data-manipulation/encryption/rc4",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "contain loop",
+          "loop"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: encrypt data using RC4 PRGA\n    namespace: data-manipulation/encryption/rc4\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires characteristic, mnemonic, basicblock features\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Cryptography::Encrypt Data::RC4 [C0027.009]\n      - Cryptography::Generate Pseudo-random Sequence::RC4 PRGA [C0021.004]\n    examples:\n      - 34404A3FB9804977C6AB86CB991FB130:0x403DB0\n      - 34404A3FB9804977C6AB86CB991FB130:0x403E50\n      - 9324D1A8AE37A36AE560C37448C9705A:0x4049F0\n      - 73CE04892E5F39EC82B00C02FC04C70F:0x4064C6\n  features:\n    - and:\n      # TODO: maybe add characteristic for nzxor reg size\n      - count(characteristic(nzxor)): 1\n      - or:\n        - match: calculate modulo 256 via x86 assembly\n        # compiler may do this via zero-extended mov from 8-bit register\n        - count(mnemonic(movzx)): 4 or more\n      # should not call (many) functions\n      - count(characteristic(calls from)): (0, 4)\n      # should not be too simple or too complex (50 is picked by intuition)\n      - count(basic blocks): (4, 50)\n      - match: contain loop\n      - optional:\n        - or:\n          - number: 0xFF\n          - number: 0x100\n"
+      },
+      {
+        "id": "7",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "set thread name on Linux",
+        "description": "host-interaction/thread",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "PR_SET_NAME",
+          "api: prctl"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: set thread name on Linux\n    namespace: host-interaction/thread\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: span of calls\n  features:\n    - and:\n      - or:\n        - os: linux\n        - os: android\n      - or:\n        - api: pthread_setname_np\n        - and:\n          - api: prctl\n          - number: 0xF = PR_SET_NAME\n"
+      },
+      {
+        "id": "8",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "execute syscall",
+        "description": "anti-analysis : may be used to evade hooks or hinder analysis",
+        "authors": [
+          "@kulinacs",
+          "@mr-tz",
+          "mehunhoff@google.com",
+          "still@teamt5.org"
+        ],
+        "match_data": [
+          "api: syscall"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: execute syscall\n    namespace: anti-analysis\n    authors:\n      - \"@kulinacs\"\n      - \"@mr-tz\"\n      - mehunhoff@google.com\n      - still@teamt5.org\n    description: may be used to evade hooks or hinder analysis\n    scopes:\n      static: basic block\n      dynamic: unsupported  # requires mnemonic features\n    references:\n      - https://github.com/j00ru/windows-syscalls\n      - https://codemachine.com/articles/system_call_instructions.html\n      - https://www.felixcloutier.com/x86/sysenter\n  features:\n    - or:\n      - and:\n        - or:\n          - os: linux\n          - os: android\n        - api: syscall # https://man7.org/linux/man-pages/man2/syscall.2.html\n      - and:\n        - or:\n          - mnemonic: sysenter\n          - mnemonic: syscall\n          - instruction:\n            - mnemonic: int\n            - operand[0].number: 0x2e\n        - or:\n          - mnemonic: ret\n          - mnemonic: retn\n",
+        "refs": [
+          {
+            "ref": "https://github.com/j00ru/windows-syscalls"
+          },
+          {
+            "ref": "https://codemachine.com/articles/system_call_instructions.html"
+          },
+          {
+            "ref": "https://www.felixcloutier.com/x86/sysenter"
+          }
+        ]
+      },
+      {
+        "id": "9",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "terminate process",
+        "description": "host-interaction/process/terminate",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "mehunhoff@google.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: exit"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: terminate process\n    namespace: host-interaction/process/terminate\n    authors:\n      - moritz.raabe@mandiant.com\n      - mehunhoff@google.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Process::Terminate Process [C0018]\n    examples:\n      - C91887D861D9BD4A5872249B641BC9F9:0x401A77\n      - 9B7CCAA2AE6A5B96E3110EBCBC4311F6:0x10010307\n  features:\n    - or:\n      - api: System.Diagnostics.Process::Kill\n      - api: System.Diagnostics.Process::WaitForExit\n      - api: System.Diagnostics.Process::WaitForExitAsync\n      - api: System.Environment::Exit\n      - api: System.Windows.Forms.Application::Exit\n      - api: exit\n      - api: Exit\n      - api: RstrtMgr.RmShutdown\n      - and:\n        - os: linux\n        - api: exit_group\n      - and:\n        - optional:\n          - match: open process\n        - or:\n          - api: kernel32.TerminateProcess\n          - api: ntdll.NtTerminateProcess\n          - api: kernel32.ExitProcess\n          - api: ZwTerminateProcess\n"
+      },
+      {
+        "id": "10",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "set current directory",
+        "description": "host-interaction/file-system",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: chdir"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: set current directory\n    namespace: host-interaction/file-system\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n  features:\n    - or:\n      - api: System.IO.Directory::SetCurrentDirectory\n      - api: kernel32.SetCurrentDirectory\n      - api: chdir\n      - api: fchdir\n"
+      },
+      {
+        "id": "reads_files",
+        "name": "reads_files",
+        "description": "Reads files from disk",
+        "match_data": [
+          "{\"ReadFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "drops_files",
+        "name": "drops_files",
+        "description": "Drops files onto disk",
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "writes_files",
+        "name": "writes_files",
+        "description": "Writes to files on disk",
+        "match_data": [
+          "{\"WriteFile\": null}"
+        ],
+        "severity": "IMPACT_SEVERITY_LOW"
+      },
+      {
+        "id": "2075",
+        "description": "Executes commands using a shell command-line interpreter",
+        "match_data": [
+          "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+          "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4032",
+        "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "match_data": [
+          "/usr/bin/systemctl -> systemctl kill -s HUP rsyslog.service"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "715",
+        "description": "Classification label",
+        "match_data": [
+          "clean1.lin2@0/0@0/0"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "4013",
+        "description": "Sample has stripped symbol table",
+        "match_data": [
+          "no"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "5000",
+        "description": "Non-zero exit code suggests an error during the execution. Lookup the error code for hints.",
+        "severity": "IMPACT_SEVERITY_INFO"
+      },
+      {
+        "id": "238",
+        "description": "URLs found in memory or binary data",
+        "match_data": [
+          "https://sites.google.com/site/fullycapable/"
+        ],
+        "severity": "IMPACT_SEVERITY_INFO"
+      }
+    ],
+    "files_opened": [
+      "/root/.Xdefaults-laptop",
+      "/etc/X11/app-defaults/XTerm",
+      "/dev/tty",
+      "/dev/ptmx",
+      "/usr/share/fonts",
+      "/usr/local/share/fonts/.uuid",
+      "/usr/local/share/fonts",
+      "/root/.local/share/fonts/.uuid",
+      "/root/.fonts/.uuid",
+      "/root/.XCompose",
+      "/lib/terminfo/x/xterm",
+      "/dev/pts/0",
+      "/etc/group",
+      "/etc/passwd",
+      "/proc/sys/kernel/ngroups_max",
+      "/etc/shells",
+      "/lib/systemd/tls/avx512_1/libc.so.6",
+      "/lib/systemd/tls/avx512_1/x86_64/libc.so.6",
+      "/lib/systemd/tls/haswell/avx512_1/libc.so.6",
+      "/lib/systemd/tls/haswell/avx512_1/x86_64/libc.so.6",
+      "/lib/systemd/tls/haswell/libc.so.6",
+      "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+      "/proc/1/environ",
+      "/proc/1/sched",
+      "/proc/4981/stat",
+      "/proc/cmdline",
+      "/proc/filesystems",
+      "/proc/self/stat",
+      "/proc/sys/kernel/osrelease",
+      "/run/systemd/container",
+      "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "/var/log/auth.log.1",
+      "/var/log/kern.log.1"
+    ],
+    "files_written": [
+      "/dev/tty",
+      "/dev/ptmx",
+      "/dev/pts/0"
+    ],
+    "memory_dumps": [
+      {
+        "file_name": "5012.1.00007fa4d5ae7000.00007fa4d5aed000.rw-.sdmp",
+        "process": "/tmp/libcap.so.2",
+        "size": "24576",
+        "base_address": "140345936367616",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "5012"
+      },
+      {
+        "file_name": "5012.1.00007ffdad5e8000.00007ffdad609000.rw-.sdmp",
+        "process": "/tmp/libcap.so.2",
+        "size": "135168",
+        "base_address": "140727512240128",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "5012"
+      },
+      {
+        "file_name": "5012.1.00007fa4d5b31000.00007fa4d5b32000.rw-.sdmp",
+        "process": "/tmp/libcap.so.2",
+        "size": "4096",
+        "base_address": "140345936650240",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "5012"
+      },
+      {
+        "file_name": "5012.1.00005610bf975000.00005610bf97b000.r-x.sdmp",
+        "process": "/tmp/libcap.so.2",
+        "size": "24576",
+        "base_address": "94629933854720",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "5012"
+      },
+      {
+        "file_name": "5012.1.00007ffdad7e3000.00007ffdad7e4000.r-x.sdmp",
+        "process": "/tmp/libcap.so.2",
+        "size": "4096",
+        "base_address": "140727514185728",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "5012"
+      },
+      {
+        "file_name": "5012.1.00005610bf97d000.00005610bf97f000.rw-.sdmp",
+        "process": "/tmp/libcap.so.2",
+        "size": "8192",
+        "base_address": "94629933871104",
+        "stage": "MEM_STAGE_EXIT",
+        "process_id": "5012"
+      }
+    ],
+    "processes_list": [
+      {
+        "process_id": "1822",
+        "name": "xterm -hold -e sh -c /tmp/libcap.so.2"
+      },
+      {
+        "process_id": "1824",
+        "parent_process_id": "1822",
+        "name": "sh -c /tmp/libcap.so.2",
+        "parent_name": "xterm -hold -e sh -c /tmp/libcap.so.2",
+        "ancestor_names": [
+          "xterm -hold -e sh -c /tmp/libcap.so.2"
+        ]
+      },
+      {
+        "process_id": "1825",
+        "parent_process_id": "1824",
+        "name": "/tmp/libcap.so.2",
+        "parent_name": "sh -c /tmp/libcap.so.2",
+        "ancestor_names": [
+          "sh -c /tmp/libcap.so.2",
+          "xterm -hold -e sh -c /tmp/libcap.so.2"
+        ]
+      },
+      {
+        "process_id": "4974",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog"
+      },
+      {
+        "process_id": "4977",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/kern.log.1"
+        ]
+      },
+      {
+        "process_id": "4978",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/auth.log.1"
+        ]
+      },
+      {
+        "process_id": "4979",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+      },
+      {
+        "process_id": "5012",
+        "name": "/tmp/libcap.so.2"
+      },
+      {
+        "process_id": "4975",
+        "parent_process_id": "4974",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "parent_name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+        "ancestor_names": [
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog"
+        ]
+      },
+      {
+        "process_id": "4980",
+        "parent_process_id": "4979",
+        "name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "files_opened": [
+          "/usr/lib/rsyslog/rsyslog-rotate"
+        ],
+        "parent_name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "ancestor_names": [
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      },
+      {
+        "process_id": "4976",
+        "parent_process_id": "4975",
+        "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+        "parent_name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "ancestor_names": [
+          "/usr/lib/rsyslog/rsyslog-rotate",
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog"
+        ]
+      },
+      {
+        "process_id": "4981",
+        "parent_process_id": "4980",
+        "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+        "files_opened": [
+          "/lib/systemd/tls/avx512_1/libc.so.6",
+          "/lib/systemd/tls/avx512_1/x86_64/libc.so.6",
+          "/lib/systemd/tls/haswell/avx512_1/libc.so.6",
+          "/lib/systemd/tls/haswell/avx512_1/x86_64/libc.so.6",
+          "/lib/systemd/tls/haswell/libc.so.6",
+          "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+          "/proc/1/environ",
+          "/proc/1/sched",
+          "/proc/4981/stat",
+          "/proc/cmdline",
+          "/proc/filesystems",
+          "/proc/self/stat",
+          "/proc/sys/kernel/osrelease",
+          "/run/systemd/container",
+          "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+        ],
+        "parent_name": "/usr/lib/rsyslog/rsyslog-rotate",
+        "ancestor_names": [
+          "/usr/lib/rsyslog/rsyslog-rotate",
+          "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+        ]
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "encrypt data using RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "T1064",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes commands using a shell command-line interpreter",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2075"
+          }
+        ]
+      },
+      {
+        "id": "T1543.002",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4032"
+          }
+        ]
+      }
+    ],
+    "command_executions": [
+      "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "systemctl kill -s HUP rsyslog.service",
+      "/bin/gzip",
+      "sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+    ],
+    "verdict_confidence": 99,
+    "verdicts": [
+      "CLEAN"
+    ],
+    "mbc": [
+      {
+        "id": "C0052",
+        "objective": "File System",
+        "behavior": "Writes File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "C0051",
+        "objective": "File System",
+        "behavior": "Read File",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "B0023",
+        "objective": "Execution",
+        "behavior": "Install Additional Program",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "C0017",
+        "objective": "Process",
+        "behavior": "Create Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "4"
+          }
+        ]
+      },
+      {
+        "id": "C0027.009",
+        "objective": "Cryptography",
+        "behavior": "Encrypt Data",
+        "method": "RC4",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "C0021.004",
+        "objective": "Cryptography",
+        "behavior": "Generate Pseudo-random Sequence",
+        "method": "RC4 PRGA",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      },
+      {
+        "id": "C0018",
+        "objective": "Process",
+        "behavior": "Terminate Process",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "9"
+          }
+        ]
+      }
+    ],
+    "processes_tree": [
+      {
+        "process_id": "1822",
+        "name": "xterm -hold -e sh -c /tmp/libcap.so.2",
+        "children": [
+          {
+            "process_id": "1824",
+            "name": "sh -c /tmp/libcap.so.2",
+            "children": [
+              {
+                "process_id": "1825",
+                "name": "/tmp/libcap.so.2"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "4974",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+        "children": [
+          {
+            "process_id": "4975",
+            "name": "/usr/lib/rsyslog/rsyslog-rotate",
+            "children": [
+              {
+                "process_id": "4976",
+                "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "4977",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/kern.log.1"
+        ]
+      },
+      {
+        "process_id": "4978",
+        "name": "/bin/gzip",
+        "files_opened": [
+          "/var/log/auth.log.1"
+        ]
+      },
+      {
+        "process_id": "4979",
+        "name": "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages",
+        "children": [
+          {
+            "process_id": "4980",
+            "name": "/usr/lib/rsyslog/rsyslog-rotate",
+            "children": [
+              {
+                "process_id": "4981",
+                "name": "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+                "files_opened": [
+                  "/lib/systemd/tls/avx512_1/libc.so.6",
+                  "/lib/systemd/tls/avx512_1/x86_64/libc.so.6",
+                  "/lib/systemd/tls/haswell/avx512_1/libc.so.6",
+                  "/lib/systemd/tls/haswell/avx512_1/x86_64/libc.so.6",
+                  "/lib/systemd/tls/haswell/libc.so.6",
+                  "/lib/systemd/tls/haswell/x86_64/libc.so.6",
+                  "/proc/1/environ",
+                  "/proc/1/sched",
+                  "/proc/4981/stat",
+                  "/proc/cmdline",
+                  "/proc/filesystems",
+                  "/proc/self/stat",
+                  "/proc/sys/kernel/osrelease",
+                  "/run/systemd/container",
+                  "/sys/firmware/efi/efivars/SystemdOptions-8cf2644b-4b0b-428f-9387-6d876050dc67"
+                ]
+              }
+            ],
+            "files_opened": [
+              "/usr/lib/rsyslog/rsyslog-rotate"
+            ]
+          }
+        ]
+      },
+      {
+        "process_id": "5012",
+        "name": "/tmp/libcap.so.2"
+      }
+    ],
+    "text_highlighted": [
+      "",
+      "/tmp/libcap.so.2: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.33' not found (required by /tmp/libcap.so.2)",
+      "/tmp/libcap.so.2: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found (required by /tmp/libcap.so.2)"
+    ],
+    "processes_created": [
+      "xterm -hold -e sh -c /tmp/libcap.so.2",
+      "sh -c /tmp/libcap.so.2",
+      "/tmp/libcap.so.2",
+      "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/syslog",
+      "/usr/lib/rsyslog/rsyslog-rotate",
+      "/usr/bin/systemctl systemctl kill -s HUP rsyslog.service",
+      "/bin/gzip",
+      "/bin/sh sh -c /usr/lib/rsyslog/rsyslog-rotate logrotate_script /var/log/mail.info/var/log/mail.warn/var/log/mail.err/var/log/mail.log/var/log/daemon.log/var/log/kern.log/var/log/auth.log/var/log/user.log/var/log/lpr.log/var/log/cron.log/var/log/debug/var/log/messages"
+    ],
+    "attack_techniques": {
+      "T1027": [
+        {
+          "severity": "INFO",
+          "description": "encrypt data using RC4 PRGA",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "6"
+            }
+          ]
+        }
+      ],
+      "T1064": [
+        {
+          "severity": "INFO",
+          "description": "Executes commands using a shell command-line interpreter",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2075"
+            }
+          ]
+        }
+      ],
+      "T1543.002": [
+        {
+          "severity": "INFO",
+          "description": "Executes the \"systemctl\" command used for controlling the systemd system and service manager",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "4032"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

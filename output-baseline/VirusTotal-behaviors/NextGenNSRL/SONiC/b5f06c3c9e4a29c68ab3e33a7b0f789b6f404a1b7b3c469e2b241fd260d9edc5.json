@@ -1,0 +1,82 @@
+{
+  "data": {
+    "mbc": [
+      {
+        "id": "C0025.001",
+        "objective": "Data",
+        "behavior": "Decompress Data",
+        "method": "QuickLZ",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "decompress data using QuickLZ",
+        "description": "data-manipulation/compression : detects the inner decompression loop from QuickLZ",
+        "authors": [
+          "david@edeca.net"
+        ],
+        "match_data": [
+          "mnemonic: and",
+          "mnemonic: shr",
+          "mnemonic: mov"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: decompress data using QuickLZ\n    namespace: data-manipulation/compression\n    authors:\n      - david@edeca.net\n    description: detects the inner decompression loop from QuickLZ\n    scopes:\n      static: function\n      dynamic: unsupported\n    mbc:\n      - Data::Decompress Data::QuickLZ [C0025.001]\n    references:\n      - http://www.quicklz.com/\n    examples:\n      - 64d9f7d96b99467f36e22fada623c3bb:0x10001510\n      - 234c8034e88b2d097d2da51a85253825:0x100015B0\n      - f54a09e966bb929e68f5c01fa3087a3a:0x10001590\n      - d115f4b2ec8579be33fe883219c00ae2:0x1800015E0\n      - 831083e1614090dbb5815dba36faa2f3:0x1800016E0\n      - 7e0b974f004e4e0523fe4d9b9d89e5ad:0x1800016B0\n      - 6a352c3e55e8ae5ed39dc1be7fb964b1:0x10010DE0\n  features:\n    - or:\n      - basic block:\n        - and:\n          - description: Mode 1 decompression\n          - mnemonic: xor\n          - mnemonic: shr\n          - mnemonic: and\n          - number: 0xC\n          - number: 0xFFF\n          - or:\n            - offset: 0x4000\n            - offset: 0x8000\n      - basic block:\n        - and:\n          - description: Mode 2 decompression\n          - mnemonic: shr\n          - mnemonic: and\n          - mnemonic: mov\n          - number: 0x5\n          - number: 0x1\n          - number: 0x7FF\n      - and:\n        - description: Mode 3 decompression\n        - basic block:\n          - and:\n            - mnemonic: shr\n            - mnemonic: and\n            - mnemonic: mov\n            - number: 0x2\n            - number: 0x3\n            - number: 0x3FFF\n        - basic block:\n          - and:\n            - mnemonic: shr\n            - mnemonic: and\n            - number: 0x3FF\n",
+        "refs": [
+          {
+            "ref": "http://www.quicklz.com/"
+          }
+        ]
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "parse PE header",
+        "description": "load-code/pe",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "match_data": [
+          "IMAGE_NT_SIGNATURE (PE)",
+          "mnemonic: cmp",
+          "IMAGE_DOS_SIGNATURE (MZ)"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: parse PE header\n    namespace: load-code/pe\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires mnemonic, operand[1].offset features\n    att&ck:\n      - Execution::Shared Modules [T1129]\n    examples:\n      - 9324D1A8AE37A36AE560C37448C9705A:0x403DD0\n  features:\n    - and:\n      - os: windows\n      - and:\n        - mnemonic: cmp\n        - or:\n          - number: 0x4550 = IMAGE_NT_SIGNATURE (PE)\n          - and:\n            - number: 0x50\n            - number: 0x45\n        - or:\n          - number: 0x5A4D = IMAGE_DOS_SIGNATURE (MZ)\n          - and:\n            - number: 0x4D\n            - number: 0x5A\n        - optional:\n          - and:\n            - operand[1].offset: 0x3C = IMAGE_DOS_HEADER.e_lfanew\n            - or:\n              - and:\n                - arch: i386\n                - operand[1].offset: 0x50 = IMAGE_NT_HEADERS.OptionalHeader.SizeOfImage\n                - operand[1].offset: 0x34 = IMAGE_NT_HEADERS.OptionalHeader.ImageBase\n              - and:\n                - arch: amd64\n                - operand[1].offset: 0x50 = IMAGE_NT_HEADERS64.OptionalHeader.SizeOfImage\n                - operand[1].offset: 0x30 = IMAGE_NT_HEADERS64.OptionalHeader.ImageBase\n          - basic block:\n            - and:\n              - operand[1].offset: 0x3C = IMAGE_DOS_HEADER.e_lfanew\n              - 3 or more:\n                - operand[1].offset: 0x4 = IMAGE_NT_HEADERS.FileHeader.Machine\n                - operand[1].offset: 0x6 = IMAGE_NT_HEADERS.FileHeader.NumberOfSections\n                - operand[1].offset: 0x14 = IMAGE_NT_HEADERS.FileHeader.SizeOfOptionalHeader\n                - operand[1].offset: 0x16 = IMAGE_NT_HEADERS.FileHeader.Characteristics\n                - operand[1].offset: 0x28 = IMAGE_NT_HEADERS.OptionalHeader.AddressOfEntryPoint  # for 32 and 64 bit\n                - or:\n                  - and:\n                    - arch: i386\n                    - operand[1].offset: 0x34 = IMAGE_NT_HEADERS.OptionalHeader.ImageBase\n                    - operand[1].offset: 0x50 = IMAGE_NT_HEADERS.OptionalHeader.SizeOfImage\n                  - and:\n                    - arch: amd64\n                    - operand[1].offset: 0x30 = IMAGE_NT_HEADERS.OptionalHeader.ImageBase\n                    - operand[1].offset: 0x50 = IMAGE_NT_HEADERS64.OptionalHeader.SizeOfImage\n"
+      }
+    ],
+    "mitre_attack_techniques": [
+      {
+        "id": "T1129",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "parse PE header",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      }
+    ],
+    "attack_techniques": {
+      "T1129": [
+        {
+          "severity": "INFO",
+          "description": "parse PE header",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "2"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

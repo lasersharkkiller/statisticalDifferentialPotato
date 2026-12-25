@@ -1,0 +1,191 @@
+{
+  "data": {
+    "mbc": [
+      {
+        "id": "C0001.011",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Create TCP Socket",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "id": "B0030.002",
+        "objective": "Command and Control",
+        "behavior": "C2 Communication",
+        "method": "Receive Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "1"
+          }
+        ]
+      },
+      {
+        "id": "C0001.003",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Create Socket",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "id": "C0001.001",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Set Socket Config",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "id": "C0001.006",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Receive Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "5"
+          }
+        ]
+      },
+      {
+        "id": "C0001.007",
+        "objective": "Communication",
+        "behavior": "Socket Communication",
+        "method": "Send Data",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "6"
+          }
+        ]
+      }
+    ],
+    "signature_matches": [
+      {
+        "id": "0",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create TCP socket",
+        "description": "communication/socket/tcp",
+        "authors": [
+          "william.ballenthin@mandiant.com",
+          "joakim@intezer.com",
+          "anushka.virgaonkar@mandiant.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "protocol (default)",
+          "api: socket",
+          "SOCK_STREAM"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: create TCP socket\n    namespace: communication/socket/tcp\n    authors:\n      - william.ballenthin@mandiant.com\n      - joakim@intezer.com\n      - anushka.virgaonkar@mandiant.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Create TCP Socket [C0001.011]\n    references:\n      - https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket\n      - https://man7.org/linux/man-pages/man2/socket.2.html\n    examples:\n      - Practical Malware Analysis Lab 01-01.dll_:0x10001010\n  features:\n    - or:\n      - and:\n        - or:\n          - number: 0 = protocol (default)\n          - number: 6 = IPPROTO_TCP\n        - number: 1 = SOCK_STREAM\n        - number: 2 = AF_INET\n        - or:\n          - api: socket\n          - api: ws2_32.socket\n          - api: ws2_32.#23 = socket\n          - api: ws2_32.WSASocket\n          - api: ws2_32.#82 = WSASocketA\n          - api: ws2_32.#83 = WSASocketW\n          - api: System.Net.Sockets.Socket::ctor\n      - property/read: System.Net.Sockets.TcpClient::Client\n",
+        "refs": [
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket"
+          },
+          {
+            "ref": "https://man7.org/linux/man-pages/man2/socket.2.html"
+          }
+        ]
+      },
+      {
+        "id": "1",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "receive data",
+        "description": "communication : all known techniques for receiving data from a potential C2 server",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "match_data": [
+          "api: recvfrom",
+          "api: recv",
+          "receive data on socket"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: receive data\n    namespace: communication\n    authors:\n      - william.ballenthin@mandiant.com\n    description: all known techniques for receiving data from a potential C2 server\n    scopes:\n      static: function\n      dynamic: span of calls\n    mbc:\n      - Command and Control::C2 Communication::Receive Data [B0030.002]\n    examples:\n      - BFB9B5391A13D0AFD787E87AB90F14F5:0x13145D60\n  features:\n    - or:\n      - match: receive data on socket\n      - match: read data from Internet\n      - match: download URL\n"
+      },
+      {
+        "id": "2",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "create raw socket",
+        "description": "communication/socket",
+        "authors": [
+          "blas.kojusner@mandiant.com"
+        ],
+        "match_data": [
+          "api: socket",
+          "SOCK_RAW",
+          "AF_INET"
+        ],
+        "rule_src": "# generated using capa explorer for IDA Pro\nrule:\n  meta:\n    name: create raw socket\n    namespace: communication/socket\n    authors:\n      - blas.kojusner@mandiant.com\n    scopes:\n      static: basic block\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Create Socket [C0001.003]\n    references:\n      - https://learn.microsoft.com/en-us/windows/win32/winsock/tcp-ip-raw-sockets-2\n      - https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket\n      - https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasocketa\n    examples:\n      - 10EBCF8C20403457A08762200015B151:0x140001000\n  features:\n    - and:\n      - or:\n        - api: socket\n        - api: ws2_32.#23 = socket\n        - api: ws2_32.WSASocket\n        - api: ws2_32.#82 = WSASocketA\n        - api: ws2_32.#83 = WSASocketW\n      - or:\n        - number: 2 = AF_INET\n        - number: 23 = AF_INET6\n      - number: 3 = SOCK_RAW\n",
+        "refs": [
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/winsock/tcp-ip-raw-sockets-2"
+          },
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-socket"
+          },
+          {
+            "ref": "https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-wsasocketa"
+          }
+        ]
+      },
+      {
+        "id": "3",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "set socket configuration",
+        "description": "communication/socket",
+        "authors": [
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: setsockopt"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: set socket configuration\n    namespace: communication/socket\n    authors:\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Set Socket Config [C0001.001]\n    examples:\n      - 6A352C3E55E8AE5ED39DC1BE7FB964B1:0x1000C1F0\n  features:\n    - or:\n      - api: ws2_32.setsockopt\n      - api: ws2_32.#21 = setsockopt\n      - api: ws2_32.ioctlsocket\n      - api: ws2_32.#10 = ioctlsocket\n"
+      },
+      {
+        "id": "5",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "receive data on socket",
+        "description": "communication/socket/receive",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "match_data": [
+          "api: recvfrom",
+          "api: recv"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: receive data on socket\n    namespace: communication/socket/receive\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Receive Data [C0001.006]\n    examples:\n      - Practical Malware Analysis Lab 01-01.dll_:0x10001010\n  features:\n    - or:\n      - api: recv\n      - api: ws2_32.recv\n      - api: ws2_32.#16 = recv\n      - api: ws2_32.recvfrom\n      - api: ws2_32.#17 = recvfrom\n      - api: ws2_32.WSARecv\n      - api: ws2_32.#71 = WSARecv\n      - api: ws2_32.WSARecvDisconnect\n      - api: ws2_32.#72 = WSARecvDisconnect\n      - api: ws2_32.WSARecvEx\n      - api: ws2_32.WSARecvFrom\n      - api: ws2_32.#73 = WSARecvFrom\n      - api: ws2_32.WSARecvMsg\n      - api: recvmsg\n      - api: System.Net.Sockets.Socket::Receive\n      - api: System.Net.Sockets.Socket::ReceiveAsync\n      - api: System.Net.Sockets.Socket::ReceiveFrom\n      - api: System.Net.Sockets.Socket::ReceiveFromAsync\n      - api: System.Net.Sockets.Socket::ReceiveMessageFrom\n      - api: System.Net.Sockets.Socket::ReceiveMessageFromAsync\n      - api: System.Net.Sockets.Socket::BeginReceive\n      - api: System.Net.Sockets.Socket::BeginReceiveFrom\n      - api: System.Net.Sockets.Socket::BeginReceiveMessageFrom\n      - api: System.Net.Sockets.Socket::EndReceive\n      - api: System.Net.Sockets.Socket::EndReceiveFrom\n      - api: System.Net.Sockets.Socket::EndReceiveMessageFrom\n"
+      },
+      {
+        "id": "6",
+        "format": "SIG_FORMAT_CAPA",
+        "name": "send data on socket",
+        "description": "communication/socket/send",
+        "authors": [
+          "moritz.raabe@mandiant.com",
+          "joakim@intezer.com",
+          "anushka.virgaonkar@mandiant.com"
+        ],
+        "match_data": [
+          "api: send"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: send data on socket\n    namespace: communication/socket/send\n    authors:\n      - moritz.raabe@mandiant.com\n      - joakim@intezer.com\n      - anushka.virgaonkar@mandiant.com\n    scopes:\n      static: function\n      dynamic: call\n    mbc:\n      - Communication::Socket Communication::Send Data [C0001.007]\n    examples:\n      - Practical Malware Analysis Lab 01-01.dll_:0x10001010\n  features:\n    - or:\n      - api: send\n      - api: ws2_32.send\n      - api: ws2_32.#19 = send\n      - api: ws2_32.sendto\n      - api: ws2_32.#20 = sendto\n      - api: ws2_32.WSASend\n      - api: ws2_32.#76 = WSASend\n      - api: ws2_32.WSASendMsg\n      - api: ws2_32.WSASendTo\n      - api: ws2_32.#78 = WSASendTo\n      - api: System.Net.Sockets.Socket::Send\n      - api: System.Net.Sockets.Socket::SendAsync\n      - api: System.Net.Sockets.Socket::SendTo\n      - api: System.Net.Sockets.Socket::SendToAsync\n      - api: System.Net.Sockets.UdpClient::Send\n"
+      }
+    ]
+  }
+}

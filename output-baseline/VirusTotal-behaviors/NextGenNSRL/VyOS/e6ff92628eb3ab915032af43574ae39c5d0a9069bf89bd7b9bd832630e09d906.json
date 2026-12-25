@@ -1,0 +1,114 @@
+{
+  "data": {
+    "mitre_attack_techniques": [
+      {
+        "id": "T1027",
+        "severity": "IMPACT_SEVERITY_INFO",
+        "signature_description": "reference Base64 string",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "reference Base64 string"
+          }
+        ]
+      }
+    ],
+    "mbc": [
+      {
+        "id": "C0030.001",
+        "objective": "Data",
+        "behavior": "Non-Cryptographic Hash",
+        "method": "MurmurHash",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "hash data using murmur3"
+          }
+        ]
+      },
+      {
+        "id": "C0026.001",
+        "objective": "Data",
+        "behavior": "Encode Data",
+        "method": "Base64",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "reference Base64 string"
+          }
+        ]
+      },
+      {
+        "id": "C0019",
+        "objective": "Data",
+        "behavior": "Check String",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "reference Base64 string"
+          }
+        ]
+      },
+      {
+        "id": "C0059",
+        "objective": "Cryptography",
+        "behavior": "Crypto Library",
+        "refs": [
+          {
+            "ref": "#signature_matches",
+            "value": "linked against OpenSSL"
+          }
+        ]
+      }
+    ],
+    "signature_matches": [
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "hash data using murmur3",
+        "description": "data-manipulation/hashing/murmur",
+        "authors": [
+          "william.ballenthin@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: hash data using murmur3\n    namespace: data-manipulation/hashing/murmur\n    authors:\n      - william.ballenthin@mandiant.com\n    scopes:\n      static: function\n      dynamic: unsupported  # requires characteristic, mnemonic features\n    mbc:\n      - Data::Non-Cryptographic Hash::MurmurHash [C0030.001]\n    references:\n      - https://github.com/aappleby/smhasher/blob/master/src/MurmurHash3.cpp\n    examples:\n      - c66172b12971a329f8d5ff01665f204b:0x404A18\n  features:\n    - or:\n      - and:\n        - number: 0x85ebca6b = 32-bit finalization mix constant 1\n        - number: 0xc2b2ae35 = 32-bit finalization mix constant 2\n      - and:\n        - number: 0xff51afd7ed558ccd = 64-bit finalization mix constant 1\n        - number: 0xc4ceb9fe1a85ec53 = 64-bit finalization mix constant 2\n      - and:\n        - number: 0xcc9e2d51 = c1 32-bit hash\n        - number: 0x1b873593 = c2 32-bit hash\n      - and:\n        - number: 0x239b961b = 32-bit c1 for 128-bit hash\n        - number: 0xab0e9789 = 32-bit c2 for 128-bit hash\n        - number: 0x38b34ae5 = 32-bit c3 for 128-bit hash\n        - number: 0xa1e38b93 = 32-bit c4 for 128-bit hash\n      - and:\n        - number: 0x87c37b91114253d5 = 64-bit c1 for 128-bit hash\n        - number: 0x4cf5ad432745937f = 64-bit c2 for 128-bit hash\n      - basic block:\n        - and:\n          - description: 'hash >> 16; hash >> 13; hash >> 16'\n          - count(mnemonic(shr)): 3\n          - instruction:\n            - mnemonic: shr\n            - number: 16\n          - instruction:\n            - mnemonic: shr\n            - number: 13\n          - optional:\n            - count(characteristic(nzxor)): 3 or more\n      - and:\n        # Group this two blocks under an `and` as on their own they are not\n        # unique enough and would cause false positives\n        - instruction:\n          - description: k ROL r1\n          - mnemonic: rol\n          - number: 15 = r1\n        - instruction:\n          - description: hash ROL r2\n          - mnemonic: rol\n          - number: 13 = r2\n",
+        "refs": [
+          {
+            "ref": "https://github.com/aappleby/smhasher/blob/master/src/MurmurHash3.cpp"
+          }
+        ]
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "reference Base64 string",
+        "description": "data-manipulation/encoding/base64",
+        "authors": [
+          "moritz.raabe@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: reference Base64 string\n    namespace: data-manipulation/encoding/base64\n    authors:\n      - moritz.raabe@mandiant.com\n    scopes:\n      static: file\n      dynamic: file\n    att&ck:\n      - Defense Evasion::Obfuscated Files or Information [T1027]\n    mbc:\n      - Data::Encode Data::Base64 [C0026.001]\n      - Data::Check String [C0019]\n    examples:\n      - BFB9B5391A13D0AFD787E87AB90F14F5\n      - 074072B261FC27B65C72671F13510C05\n      - 5DB2D2BE20D59AA0BE6709A6850F1775\n  features:\n    - string: /ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\n"
+      },
+      {
+        "format": "SIG_FORMAT_CAPA",
+        "name": "linked against OpenSSL",
+        "description": "linking/static/openssl",
+        "authors": [
+          "william.ballenthin@mandiant.com",
+          "michael.hunhoff@mandiant.com"
+        ],
+        "rule_src": "rule:\n  meta:\n    name: linked against OpenSSL\n    namespace: linking/static/openssl\n    authors:\n      - william.ballenthin@mandiant.com\n      - michael.hunhoff@mandiant.com\n    scopes:\n      static: file\n      dynamic: file\n    mbc:\n      - Cryptography::Crypto Library [C0059]\n    examples:\n      - 6cc148363200798a12091b97a17181a1\n  features:\n    - or:\n      - string: \"RC4 for x86_64, CRYPTOGAMS by <appro@openssl.org>\"\n      - string: \"AES for x86_64, CRYPTOGAMS by <appro@openssl.org>\"\n      - string: \"DSA-SHA1-old\"\n      - string: \"OpenSSL DH Method\"\n      - string: \"Eric Young's PKCS#1 RSA\"\n"
+      }
+    ],
+    "attack_techniques": {
+      "T1027": [
+        {
+          "severity": "INFO",
+          "description": "reference Base64 string",
+          "refs": [
+            {
+              "ref": "#signature_matches",
+              "value": "reference Base64 string"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -31,6 +31,15 @@
     Skip anything larger; mirrors Submit-OtFilesNotInVT's own 650MB ceiling so
     the plan does not count files VT will refuse.
 
+.PARAMETER Vendors
+    Restrict to these vendor folders under the staging root. Without it, every
+    missing file of every staged vendor is submitted.
+
+.PARAMETER Branch
+    Corpus branch under output-baseline. Default OT; use NextGenNSRL for routers
+    and switches. A branch other than OT also needs -Vendors, because the staging
+    folder mixes branches.
+
 .EXAMPLE
     .\tools\Invoke-OtSubmitParallel.ps1 -Workers 10
 #>
@@ -39,6 +48,9 @@ param(
     [int]$Workers              = 6,
     [int]$MinDelayMs           = 12,
     [int64]$MaxFileSizeBytes   = 650MB,
+    [string[]]$Vendors,
+    [ValidatePattern('^[A-Za-z0-9_-]+$')]
+    [string]$Branch            = 'OT',
     # Submit only files whose first bytes mark them as a PE or ELF image.
     # MEASURED 2026-10-02 over 308,840 freshly-submitted OT files: overall yield
     # of real behaviour data was 3.0%, but it is entirely file-type bound --
@@ -63,6 +75,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Branch -ne 'OT' -and -not $Vendors) { throw "-Branch $Branch needs -Vendors, otherwise every staged OT vendor would be submitted to it." }
 Set-Location $Repo
 if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
 # Clear BOTH shards and worker logs. The end-of-run tallies grep every
@@ -105,7 +118,7 @@ function Test-IsSubmittableForAnalysis {
 }
 
 Write-Host ""
-Write-Host "=== Parallel OT submission: $Workers workers, ${MinDelayMs}ms spacing each ===" -ForegroundColor Cyan
+Write-Host "=== Parallel VT submission ($Branch): $Workers workers, ${MinDelayMs}ms spacing each ===" -ForegroundColor Cyan
 
 # ------------------------------------------------------- what still needs it ---
 $missing = New-HS
@@ -119,7 +132,7 @@ foreach ($g in @('output\PendingVTSubmissions*.csv', 'output\metrics\VTSubmissio
     }
 }
 $inVt = New-HS
-$mainRoot = Join-Path $Repo 'output-baseline\VirusTotal-main\OT'
+$mainRoot = Join-Path $Repo "output-baseline\VirusTotal-main\$Branch"
 if (Test-Path $mainRoot) {
     foreach ($f in [System.IO.Directory]::EnumerateFiles($mainRoot, '*.json', 'AllDirectories')) {
         [void]$inVt.Add([System.IO.Path]::GetFileNameWithoutExtension($f))
@@ -130,6 +143,10 @@ Write-Host ("  MissingHashes {0:N0} | already submitted/pending {1:N0} | already
 # -------------------------------------- one globally de-duplicated work list ---
 Write-Host "  building de-duplicated work list across all catalogs..."
 $catalogs = @(Get-ChildItem (Join-Path $Staging '*\*\*\catalog.csv') -ErrorAction SilentlyContinue)
+if ($Vendors) {
+    $catalogs = @($catalogs | Where-Object { $Vendors -contains $_.FullName.Split([char]92)[3] })
+    Write-Host ("  restricted to vendors: {0}  ({1} catalogs)" -f ($Vendors -join ', '), $catalogs.Count)
+}
 $claimed  = New-HS
 $byVendor = @{}
 $oversize = 0
@@ -224,7 +241,7 @@ foreach ($w in ($plan.Keys | Sort-Object)) {
 
 $workerScript = Join-Path $LogDir 'worker.ps1'
 @'
-param([string]$Repo, [string]$Suffix, [int]$MinDelayMs, [string]$JobFile)
+param([string]$Repo, [string]$Suffix, [int]$MinDelayMs, [string]$JobFile, [string]$Branch)
 $ErrorActionPreference = 'Continue'
 Set-Location $Repo
 Import-Module (Join-Path $Repo 'baseline\OtBaseline.psm1') -Force
@@ -234,7 +251,7 @@ foreach ($j in $jobs) {
     Write-Host ("  shard {0} ({1} files)" -f $j.Vendor, $j.Count) -ForegroundColor Cyan
     try {
         Submit-OtFilesNotInVT -CatalogCsv $j.Path -Vendor $j.Vendor -Category 'sharded' -Product 'sharded' `
-                              -Enterprise -EnterpriseMinDelayMs $MinDelayMs -TrackerSuffix $Suffix
+                              -Enterprise -EnterpriseMinDelayMs $MinDelayMs -TrackerSuffix $Suffix -Branch $Branch
     } catch {
         Write-Host "  [ERROR] $($_.Exception.Message)" -ForegroundColor Red
     }
@@ -250,7 +267,7 @@ foreach ($w in ($jobs.Keys | Sort-Object)) {
     $log = Join-Path $LogDir ("worker{0}.log" -f $w)
     $procs += Start-Process -FilePath 'pwsh' -PassThru -WindowStyle Hidden `
         -ArgumentList @('-NoProfile', '-File', $workerScript, '-Repo', $Repo,
-                        '-Suffix', (".part{0}" -f $w), '-MinDelayMs', $MinDelayMs, '-JobFile', $jobFile) `
+                        '-Suffix', (".part{0}" -f $w), '-MinDelayMs', $MinDelayMs, '-JobFile', $jobFile, '-Branch', $Branch) `
         -RedirectStandardOutput $log -RedirectStandardError ($log -replace '\.log$', '.err')
     Write-Host ("  launched worker {0} (pid {1})" -f $w, $procs[-1].Id)
 }

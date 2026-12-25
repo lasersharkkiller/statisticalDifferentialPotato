@@ -784,7 +784,7 @@ function Submit-OtFilesNotInVT {
                 $nowUtc = [DateTime]::UtcNow
                 [PSCustomObject]@{
                     Hash               = $h
-                    Branch             = 'OT'
+                    Branch             = $Branch
                     CatalogPath        = "$Vendor\$Category\$Product"
                     WeekISO            = ('{0}-W{1:D2}' -f [System.Globalization.ISOWeek]::GetYear($nowUtc), [System.Globalization.ISOWeek]::GetWeekOfYear($nowUtc))
                     FirstSubmissionUtc = $nowUtc.ToString('yyyy-MM-ddTHH:mm:ssZ')

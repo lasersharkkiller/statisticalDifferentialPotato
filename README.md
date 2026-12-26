@@ -129,7 +129,7 @@ The VT corpus is never mutated.
 ### Outputs (all under `<BaselineRoot>`)
 
 - `fidelity-manifest.json` — corpus totals, dim metadata, scoring params, calibration state, `build_signature` (SHA-256 over Mtotal/Gtotal/entry counts **and the risk definition** — `risk:sig_x_es|sig_only` + `degen:0|1` — so flipping effect-size weighting or hitting a degenerate corpus invalidates a stale calibration PASS). The `scoring` block also carries `risk_definition`, `effect_size_weighting`, and `degenerate_corpus`.
-- `fidelity-<dim>.json` (x18) — each dim is a hashtable keyed by canonical value; every entry has `M, G, S, U, R, L, RiskScore, Significance, EffectSize, Confidence, PMI, Score100, Dimension, VerdictPoints`.
+- `fidelity-<dim>.json` (x18) — each dim is a hashtable keyed by canonical value; every entry has `M, G, S, U, R, L, RiskScore, Significance, EffectSize, Confidence, PMI, Score100, Dimension, VerdictPoints`, and sometimes `Platforms` (see "Which totals apply").
 - `fidelity-index.json` — legacy flat compat shim, cross-dim keyed by bare value.
 - `process-baseline.json` — process-name → `{G, M, S:[signers], D:[dirs]}`.
 
@@ -224,9 +224,11 @@ G_eff = G                          if Gtotal = 0   (RiskScore stays well-defined
 |---|---|
 | `cert-status`, `cert-publisher` | `MtotalSignable`, `GtotalSignable` (files that can carry a signature) |
 | `vt-tag`, `sigma-rule`, `yara-rule` | `Mtotal`, `Gtotal` (all files) |
-| All others | `MtotalBehaviour`, `GtotalBehaviour` (files with sandbox behavior data) |
+| All others | `BehaviourByPlatform`: files with sandbox behavior data that ran on the same platform, Windows or Linux |
 
-*Known limitation:* the behavior totals do not separate Linux from Windows files. Linux goodware therefore makes Windows-only behavior look slightly rarer than it is, and some common techniques (e.g. **T1059**) carry 1 to 3 verdict points instead of 0.
+**Windows and Linux are scored separately.** A feature seen on both platforms gets the lower of two scores: the one for the platform with most of its malware, and the one for all files with behavior data (`MtotalBehaviour`, `GtotalBehaviour`). Features merged in Phase 2, or seen only in files of unknown platform, use the totals for all files. `M` and `G` always count all platforms. An entry has a `Platforms` field, with counts and points for each platform, only where a platform's points differ from the main score. `-NoPlatformSplit` turns this off.
+
+*Known limitation:* some features never seen in malware (`M=0`, `G=5` to `G=9`) still get a few verdict points because of the smoothing described under PMI: 813 `vt-tag` entries (1 to 4 points), 497 `file` entries and 41 `process` entries (1 point each). They should get 0.
 
 **Significance** ∈ `[0, 1]` — regularized incomplete beta, Beta-Binomial posterior (prior = Beta(1,1)):
 

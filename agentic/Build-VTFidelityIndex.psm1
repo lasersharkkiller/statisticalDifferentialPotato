@@ -1329,8 +1329,10 @@ function Build-VTFidelityIndex {
     # Verdict points before the lift and Phase-2 gates. The minimum-evidence gate is
     # applied to the same counts that were scored.
     function Get-VerdictPoints {
-        param($Scores, [int]$Evidence, [int]$Cap)
-        if ($Evidence -lt 5) { return 0 }
+        param($Scores, [int]$M, [int]$G, [int]$Cap)
+        # Never seen in malware = no evidence of malice. Without this, the +0.5 smoothing
+        # gives a rare goodware-only entry a lift above 1 and up to 4 points.
+        if ($M -le 0 -or ($M + $G) -lt 5) { return 0 }
         $raw = (($Scores.RiskScore - 0.5) * 40.0 + [Math]::Max(0.0, $Scores.PMI) * 20.0) * $Scores.Confidence
         $pts = [int][Math]::Round($raw, [MidpointRounding]::AwayFromZero)
         return [Math]::Min($Cap, [Math]::Max(0, $pts))
@@ -1535,7 +1537,7 @@ function Build-VTFidelityIndex {
         $cap = if ($script:_vtfi_maxVP.ContainsKey($dim)) { [int]$script:_vtfi_maxVP[$dim] } else { 15 }
         $vp = 0
         if ((-not $degenerate) -and $dimG -gt 0) {
-            $vp = Get-VerdictPoints -Scores $scores -Evidence ($sM + $sG) -Cap $cap
+            $vp = Get-VerdictPoints -Scores $scores -M $sM -G $sG -Cap $cap
         }
 
         # Effect size, always computed so it can be inspected even when the gate
@@ -1581,8 +1583,8 @@ function Build-VTFidelityIndex {
         # That keeps the files small: no Platforms field means they agree, or only one
         # platform was seen.
         if ($winS -and $linS -and -not $degenerate) {
-            $wvp = Get-VerdictPoints -Scores $winS -Evidence ($wM + $wG) -Cap $cap
-            $xvp = Get-VerdictPoints -Scores $linS -Evidence ($xM + $xG) -Cap $cap
+            $wvp = Get-VerdictPoints -Scores $winS -M $wM -G $wG -Cap $cap
+            $xvp = Get-VerdictPoints -Scores $linS -M $xM -G $xG -Cap $cap
             if ($MinLiftForVerdictPoints -gt 0.0) {
                 if ($winS.LiftES -ge 0 -and $winS.LiftES -lt $MinLiftForVerdictPoints) { $wvp = 0 }
                 if ($linS.LiftES -ge 0 -and $linS.LiftES -lt $MinLiftForVerdictPoints) { $xvp = 0 }
